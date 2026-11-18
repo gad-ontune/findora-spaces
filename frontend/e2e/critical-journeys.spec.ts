@@ -78,6 +78,23 @@ test.describe("authentication and role landing", () => {
   });
 });
 
+test.describe("registration", () => {
+  test("registration requires a matching password confirmation", async ({ page }) => {
+    await page.goto("/register");
+
+    await expect(page.locator("#register-confirm-password")).toBeVisible();
+    await page.locator("#register-name").fill("Demo Test");
+    await page.locator("#register-phone").fill("+254700009991");
+    await page.locator("#register-password").fill("StrongPass123!");
+    await page.locator("#register-confirm-password").fill("DifferentPass123!");
+    await page.getByRole("checkbox", { name: /I accept the terms/i }).check();
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+
+    await expect(page.getByText("Passwords do not match.")).toBeVisible();
+    await expect(page).toHaveURL(/\/register/);
+  });
+});
+
 test.describe("signed-in experience", () => {
   test("signed-in accounts see workspace shortcuts instead of visitor prompts", async ({ page }) => {
     await signIn(page, "+254700000002", "Landlord123!");

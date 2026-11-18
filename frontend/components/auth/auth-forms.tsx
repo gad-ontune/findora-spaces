@@ -186,10 +186,18 @@ export function RegisterForm({ next, initialType }: { next: string | null; initi
     marketing_consent: false,
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (form.password !== confirmPassword) {
+      setConfirmError("Passwords do not match.");
+      return;
+    }
+    setConfirmError(null);
     setSubmitting(true);
     setErrors([]);
     try {
@@ -295,6 +303,47 @@ export function RegisterForm({ next, initialType }: { next: string | null; initi
             aria-pressed={showPassword}
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
+      </Field>
+
+      <Field
+        label="Confirm password"
+        htmlFor="register-confirm-password"
+        required
+        hint="Re-enter the same password so a typo cannot lock you out."
+        error={confirmError ?? undefined}
+      >
+        <div className="relative">
+          <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Input
+            id="register-confirm-password"
+            type={showConfirmPassword ? "text" : "password"}
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={confirmPassword}
+            onChange={(event) => {
+              const next = event.target.value;
+              setConfirmPassword(next);
+              if (next === form.password) setConfirmError(null);
+            }}
+            onBlur={() => {
+              if (confirmPassword && form.password !== confirmPassword) {
+                setConfirmError("Passwords do not match.");
+              }
+            }}
+            aria-invalid={Boolean(confirmError)}
+            className="pl-9 pr-11"
+          />
+          <button
+            type="button"
+            onClick={() => setShowConfirmPassword((value) => !value)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ink-400 hover:bg-ink-50 hover:text-ink-700"
+            aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+            aria-pressed={showConfirmPassword}
+          >
+            {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
       </Field>
