@@ -1,38 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MapPinOff } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { cn, formatKes } from "@/lib/utils";
+import { GooglePropertyMap } from "./google-property-map";
+import type { PropertyMapProps } from "./types";
 
-export type MapMarker = {
-  id: string;
-  title: string;
-  rent: number | null;
-  latitude: number;
-  longitude: number;
-  href: string;
-  featured?: boolean;
-};
+export type { MapMarker } from "./types";
 
 type MapLibreModule = typeof import("maplibre-gl");
 
 const DEFAULT_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const GOOGLE_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
-export function PropertyMap({
+/**
+ * Uses Google Maps when NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is configured.
+ * Otherwise, or if the Google script fails, the MapLibre map is used so
+ * public search never loses its map because of a missing provider key.
+ */
+export function PropertyMap(props: PropertyMapProps) {
+  const [googleFailed, setGoogleFailed] = useState(false);
+  const handleGoogleError = useCallback(() => setGoogleFailed(true), []);
+
+  if (GOOGLE_MAPS_KEY && !googleFailed) {
+    return <GooglePropertyMap {...props} onError={handleGoogleError} />;
+  }
+  return <MapLibrePropertyMap {...props} />;
+}
+
+function MapLibrePropertyMap({
   markers,
   className,
   styleUrl = DEFAULT_STYLE,
   approximateRadiusM,
   singleMarker = false,
-}: {
-  markers: MapMarker[];
-  className?: string;
-  styleUrl?: string;
-  approximateRadiusM?: number;
-  singleMarker?: boolean;
-}) {
+}: PropertyMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("maplibre-gl").Map | null>(null);
   const markersRef = useRef<import("maplibre-gl").Marker[]>([]);

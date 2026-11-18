@@ -14,7 +14,7 @@ The first launch market is **Kehancha, Migori County**. The location model cover
 | Data | PostgreSQL 16 + PostGIS 3.4, Redis 7 |
 | Async work | Celery worker and beat |
 | Frontend | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS |
-| Maps | MapLibre GL |
+| Maps | MapLibre GL, with optional Google Maps via API key |
 | Tests | Pytest, API smoke suite, Playwright |
 
 The backend is a modular monolith with a versioned API under `/api/v1`. The frontend proxies `/api/v1` and `/media` to FastAPI so session cookies remain same-origin.
@@ -24,6 +24,16 @@ The backend is a modular monolith with a versioned API under `/api/v1`. The fron
 Landlords and managers can pin the exact property position with their phone instead of describing it in words. In the listing form, they stand at the exact house or gate, switch on phone location/GPS, and press **Use my exact current location**. The browser records the device coordinates and accuracy.
 
 The captured point is stored as the private property location. The public map stays approximate unless **Map precision** is deliberately set to **Exact**. Owners and authorised staff can see the private coordinates when editing the listing; public API responses never include them.
+
+## Map provider
+
+The public map works out of the box with MapLibre and OpenStreetMap tiles. To use Google Maps instead, set a browser key in `frontend/.env.local` and rebuild:
+
+```bash
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your-google-maps-javascript-api-key
+```
+
+Enable the **Maps JavaScript API** in Google Cloud, attach billing, and restrict the key to your site's HTTP referrers. Next.js inlines public environment values at build time, so a rebuild is required after changing the key. If the key is absent or the Google script cannot load, the app automatically falls back to MapLibre. No Google key is included in the repository.
 
 ## Subscriptions and listing limits
 
@@ -211,7 +221,7 @@ To use real providers, set the corresponding credentials and callback values in 
 1. Replace `SECRET_KEY` with a long random value.
 2. Set `ENVIRONMENT=production`, `DEBUG=false`, `COOKIE_SECURE=true` and the real `FRONTEND_URL`/`CORS_ORIGINS`.
 3. Configure a managed PostGIS database and Redis, and set `DATABASE_URL` and `REDIS_URL`.
-4. Set real M-Pesa, SMS, email, WhatsApp and map provider credentials. Set `MPESA_MOCK=false`.
+4. Set real M-Pesa, SMS, email and WhatsApp credentials, plus `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` if Google Maps should replace MapLibre. Set `MPESA_MOCK=false`.
 5. Use S3-compatible storage or a persistent volume for uploads and back it up.
 6. Run the API, Celery worker and Celery beat as separate services.
 7. Terminate TLS at a reverse proxy and keep `/api/` same-origin through the Next.js rewrite.
