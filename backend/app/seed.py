@@ -15,6 +15,7 @@ import json
 import math
 import random
 import secrets
+import shutil
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -511,6 +512,60 @@ SCENES = {
     "workshop": _draw_workshop,
     "exterior": _draw_exterior,
 }
+
+# Royalty-free stock photos used by the demo listings. They are illustrative
+# only: the seeded properties are fictional, so every caption says so.
+SEED_PHOTO_DIR = Path(__file__).parent / "seed_assets" / "photos"
+SEED_PHOTOS: dict[str, list[str]] = {
+    "exterior": [f"exterior-{i:02d}.webp" for i in range(1, 7)],
+    "living": [f"living-{i:02d}.webp" for i in range(1, 6)],
+    "bedroom": [f"bedroom-{i:02d}.webp" for i in range(1, 5)],
+    "kitchen": [f"kitchen-{i:02d}.webp" for i in range(1, 4)],
+    "shopfront": [f"shopfront-{i:02d}.webp" for i in range(1, 6)],
+    "office": [f"office-{i:02d}.webp" for i in range(1, 3)],
+    "restaurant": [f"restaurant-{i:02d}.webp" for i in range(1, 4)],
+    "salon": [f"salon-{i:02d}.webp" for i in range(1, 4)],
+    "warehouse": [f"warehouse-{i:02d}.webp" for i in range(1, 4)],
+    # A workshop unit can reuse a warehouse rack shot as a secondary view.
+    "workshop": ["workshop-01.webp", "warehouse-02.webp"],
+    "detail": ["detail-01.webp"],
+}
+
+
+PROPERTY_SCENES = {
+    "bedsitter": "living", "single_room": "bedroom", "studio_apartment": "living",
+    "one_bedroom": "living", "two_bedroom": "living", "three_bedroom": "living",
+    "family_house": "exterior", "apartment": "living", "maisonette": "exterior",
+    "bungalow": "exterior", "shared_accommodation": "bedroom", "shop": "shopfront",
+    "retail_premises": "shopfront", "office": "office", "restaurant": "restaurant",
+    "salon_barbershop": "salon", "warehouse": "warehouse", "workshop": "workshop",
+    "storage": "warehouse", "business_premises": "office",
+}
+
+
+def install_seed_photo(path: Path, scene: str, variant: int) -> bool:
+    """Copy a curated stock photo into the upload directory.
+
+    Returns False when the asset is missing so seeding can fall back to the
+    generated illustration instead of failing.
+    """
+    pool = SEED_PHOTOS.get(scene)
+    if not pool:
+        return False
+    source = SEED_PHOTO_DIR / pool[variant % len(pool)]
+    if not source.exists():
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, path)
+    return True
+
+
+def seed_photo_scenes(property_type: str, category: str) -> tuple[str, str, str]:
+    """Return the primary, secondary and tertiary photo scenes for a listing."""
+    primary = PROPERTY_SCENES.get(property_type, "exterior")
+    if category == "residential":
+        return primary, "kitchen", "bedroom"
+    return primary, primary, "exterior"
 
 
 def generate_image(path: Path, scene: str, palette_index: int) -> None:
@@ -1196,29 +1251,17 @@ def _create_property(
     prop.owner_links.append(PropertyOwner(user_id=owner.id, relationship_type="owner", verified=is_approved))
 
     # Illustrative demo media.
-    scene_map = {
-        "bedsitter": "living", "single_room": "bedroom", "studio_apartment": "living",
-        "one_bedroom": "living", "two_bedroom": "living", "three_bedroom": "living",
-        "family_house": "exterior", "apartment": "living", "maisonette": "exterior",
-        "bungalow": "exterior", "shared_accommodation": "bedroom", "shop": "shopfront",
-        "retail_premises": "shopfront", "office": "office", "restaurant": "restaurant",
-        "salon_barbershop": "salon", "warehouse": "warehouse", "workshop": "workshop",
-        "storage": "warehouse", "business_premises": "office",
-    }
-    primary_scene = scene_map.get(data["property_type"], "exterior")
-    secondary_scene = "kitchen" if data["category"] == "residential" else "office"
-    tertiary_scene = "bedroom" if data["category"] == "residential" else "exterior"
+    primary_scene, secondary_scene, tertiary_scene = seed_photo_scenes(
+        data["property_type"], data["category"]
+    )
     seed_dir = Path(settings.upload_dir) / "seed"
-    for index, (scene, caption) in enumerate(
-        [
-            (primary_scene, "Illustrative view of the advertised space"),
-            (secondary_scene, "Illustrative interior layout"),
-            (tertiary_scene, "Illustrative demo image"),
-        ]
-    ):
+    for index, scene in enumerate((primary_scene, secondary_scene, tertiary_scene)):
+        caption = SEED_MEDIA_CAPTIONS[min(index, len(SEED_MEDIA_CAPTIONS) - 1)]
         filename = f"{data['key']}-{index + 1}.webp"
         path = seed_dir / filename
-        generate_image(path, scene, (len(data["key"]) + index + len(data["title"])) % len(PALETTES))
+        variant = len(data["key"]) + index + len(data["title"])
+        if not install_seed_photo(path, scene, variant):
+            generate_image(path, scene, variant % len(PALETTES))
         db.add(
             PropertyMedia(
                 property_id=prop.id,
@@ -2129,6 +2172,50 @@ def _create_communications(db: Session, users: dict[str, User], props: dict[str,
     db.flush()
 
 
+SEED_MEDIA_CAPTIONS = (
+    "Illustrative stock photo — not the actual property",
+    "Illustrative stock photo of a similar space — not the actual property",
+    "Illustrative stock photo — not the actual property",
+)
+
+
+def refresh_seed_media(db: Session) -> int:
+    """Replace media for already-seeded listings with the curated stock photos.
+
+    This keeps existing demo databases in sync without deleting accounts or any
+    other data. Only rows whose storage key starts with ``seed/`` are touched.
+    """
+    rows = db.execute(
+        select(PropertyMedia)
+        .where(PropertyMedia.storage_key.like("seed/%"))
+        .order_by(PropertyMedia.property_id, PropertyMedia.sort_order)
+    ).scalars().all()
+    grouped: dict[str, list[PropertyMedia]] = {}
+    for media in rows:
+        grouped.setdefault(media.property_id, []).append(media)
+
+    updated = 0
+    for property_id, items in grouped.items():
+        prop = db.get(Property, property_id)
+        if prop is None:
+            continue
+        scenes = seed_photo_scenes(prop.property_type, prop.category)
+        for index, media in enumerate(items[:3]):
+            scene = scenes[min(index, len(scenes) - 1)]
+            path = Path(settings.upload_dir) / media.storage_key
+            variant = len(prop.title) + index + len(prop.property_type)
+            if not install_seed_photo(path, scene, variant):
+                continue
+            media.caption = SEED_MEDIA_CAPTIONS[min(index, len(SEED_MEDIA_CAPTIONS) - 1)]
+            media.mime_type = "image/webp"
+            media.size_bytes = path.stat().st_size
+            media.width = 1200
+            media.height = 800
+            updated += 1
+    db.commit()
+    return updated
+
+
 def seed(db: Session) -> None:
     bootstrap(db)
     db.flush()
@@ -2154,6 +2241,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Seed demo data for Findora Spaces")
     parser.add_argument("--if-empty", action="store_true", help="Skip if any users already exist")
     parser.add_argument("--reset", action="store_true", help="Drop and recreate all tables first (destructive)")
+    parser.add_argument(
+        "--refresh-media",
+        action="store_true",
+        help="Replace media for existing seeded listings with the curated stock photos",
+    )
     args = parser.parse_args()
 
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
@@ -2166,6 +2258,10 @@ def main() -> None:
         init_db()
 
     with SessionLocal() as db:
+        if args.refresh_media:
+            updated = refresh_seed_media(db)
+            print(f"Refreshed {updated} seeded media items with curated stock photos.")
+            return
         if args.if_empty:
             existing = db.execute(select(User.id).limit(1)).first()
             if existing:
