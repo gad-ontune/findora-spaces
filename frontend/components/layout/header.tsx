@@ -4,24 +4,27 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  Building2,
   ChevronDown,
   Heart,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
   Search,
   ShieldCheck,
   UserRound,
-  X,
 } from "lucide-react";
 
 import { Logo } from "@/components/brand";
+import { MobileServiceDrawer } from "@/components/layout/mobile-drawer";
 import { useAuth } from "@/components/providers";
-import { Button, LinkButton } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/button";
 import { cn, initials } from "@/lib/utils";
 
 const NAV = [
   { href: "/properties", label: "Browse spaces" },
+  { href: "/properties?listing_type=sale", label: "For sale" },
   { href: "/map", label: "Map search" },
   { href: "/assisted", label: "Find it for me" },
   { href: "/trust", label: "How Findora works" },
@@ -62,20 +65,31 @@ export function Header() {
     router.refresh();
   }
 
+  const isHost = hasPermission("property:create") || hasPermission("property:update");
   const dashboardHref = isStaff
     ? "/admin"
-    : hasPermission("property:create")
+    : isHost
       ? "/dashboard/properties"
       : "/dashboard";
+  const roleLabel = isStaff
+    ? "Admin workspace"
+    : isHost
+      ? user?.roles.includes("property_seeker")
+        ? "Landlord, seller & seeker"
+        : "Landlord / seller"
+      : "Seeker";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-ink-900/10 bg-ivory-50/90 backdrop-blur-lg">
+    <header className="glass-topbar sticky top-0 z-50 border-b border-white/60">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Logo />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
           {NAV.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const saleLink = item.href.includes("listing_type=sale");
+            const active = saleLink
+              ? false
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
@@ -119,17 +133,27 @@ export function Header() {
               {menuOpen ? (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-ink-900/10 bg-white p-1.5 shadow-lift"
+                  className="glass-panel absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl p-1.5 shadow-lift"
                 >
                   <div className="border-b border-ink-900/10 px-3 py-2.5">
                     <p className="truncate text-sm font-semibold text-ink-900">{user.name}</p>
-                    <p className="truncate text-xs text-ink-400">{user.phone}</p>
+                    <p className="truncate text-xs font-semibold text-teal-700">{roleLabel}</p>
                   </div>
                   <MenuLink href={dashboardHref} icon={<LayoutDashboard className="h-4 w-4" />} label="Dashboard" />
-                  <MenuLink href="/dashboard/favourites" icon={<Heart className="h-4 w-4" />} label="Saved spaces" />
-                  {hasPermission("property:create") ? (
-                    <MenuLink href="/dashboard/properties" icon={<ShieldCheck className="h-4 w-4" />} label="My listings" />
-                  ) : null}
+                  {isHost ? (
+                    <>
+                      <MenuLink href="/dashboard/properties/new" icon={<Building2 className="h-4 w-4" />} label="List or sell a property" />
+                      <MenuLink href="/dashboard/properties" icon={<ShieldCheck className="h-4 w-4" />} label="My listings" />
+                      {hasPermission("enquiry:manage") ? (
+                        <MenuLink href="/dashboard/enquiries" icon={<Inbox className="h-4 w-4" />} label="Enquiries" />
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <MenuLink href="/dashboard/favourites" icon={<Heart className="h-4 w-4" />} label="Saved spaces" />
+                      <MenuLink href="/dashboard/viewings" icon={<LayoutDashboard className="h-4 w-4" />} label="My viewings" />
+                    </>
+                  )}
                   <MenuLink href="/dashboard/profile" icon={<UserRound className="h-4 w-4" />} label="Profile and security" />
                   <button
                     type="button"
@@ -157,52 +181,17 @@ export function Header() {
 
         <button
           type="button"
-          className="rounded-lg p-2 text-ink-600 transition hover:bg-ink-900/5 lg:hidden"
-          onClick={() => setMobileOpen((open) => !open)}
+          className="neu-button flex h-11 w-11 items-center justify-center rounded-xl border border-white/80 bg-white/75 text-ink-600 transition hover:text-teal-800 lg:hidden"
+          onClick={() => setMobileOpen(true)}
           aria-expanded={mobileOpen}
           aria-controls="mobile-navigation"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          aria-label="Open menu"
         >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
-      {mobileOpen ? (
-        <div id="mobile-navigation" className="border-t border-ink-900/10 bg-ivory-50 lg:hidden">
-          <nav className="container-page flex flex-col gap-1 py-4" aria-label="Mobile navigation">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-xl px-3 py-3 text-[16px] font-medium text-ink-700 hover:bg-white"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div className="mt-2 border-t border-ink-900/10 pt-3">
-              {user ? (
-                <div className="flex flex-col gap-2">
-                  <LinkButton href={dashboardHref} className="w-full">
-                    Go to dashboard
-                  </LinkButton>
-                  <Button variant="outline" onClick={handleLogout} className="w-full">
-                    Sign out
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <LinkButton href="/login" variant="outline" className="w-full">
-                    Sign in
-                  </LinkButton>
-                  <LinkButton href="/register" className="w-full">
-                    Create account
-                  </LinkButton>
-                </div>
-              )}
-            </div>
-          </nav>
-        </div>
-      ) : null}
+      <MobileServiceDrawer open={mobileOpen} onClose={() => setMobileOpen(false)} />
     </header>
   );
 }

@@ -32,6 +32,7 @@ import { formatDateTime, formatKes, titleize } from "@/lib/utils";
 export default function DashboardOverviewPage() {
   const { user, hasPermission } = useAuth();
   const isHost = hasPermission("property:create") || hasPermission("property:update");
+  const isSeeker = !isHost || Boolean(user?.roles.includes("property_seeker"));
 
   const overviewQuery = useQuery({
     queryKey: ["seeker-overview"],
@@ -78,18 +79,29 @@ export default function DashboardOverviewPage() {
   return (
     <div className="space-y-7">
       <PageHeader
-        eyebrow="Your dashboard"
+        eyebrow={isHost ? "Landlord and seller workspace" : "Seeker workspace"}
         title={`Karibu, ${firstName}`}
-        description="Track saved spaces, assisted searches and viewings in one place. Availability shown here is always read live from the platform."
+        description={
+          isHost
+            ? "Manage rentals and sale listings, respond to enquiries and keep every asking price, availability confirmation and inventory description accurate."
+            : "Track saved spaces, assisted searches and viewings in one place. Availability shown here is always read live from the platform."
+        }
         actions={
           <>
             <LinkButton href="/properties" variant="outline">
               Browse spaces
             </LinkButton>
-            <LinkButton href="/assisted">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Find it for me
-            </LinkButton>
+            {isHost ? (
+              <LinkButton href="/dashboard/properties/new">
+                <Building2 className="h-4 w-4" aria-hidden="true" />
+                List or sell a property
+              </LinkButton>
+            ) : (
+              <LinkButton href="/assisted">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                Find it for me
+              </LinkButton>
+            )}
           </>
         }
       />
@@ -120,6 +132,7 @@ export default function DashboardOverviewPage() {
             </div>
           ) : null}
 
+          {isSeeker ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Saved spaces"
@@ -148,16 +161,17 @@ export default function DashboardOverviewPage() {
               tone="sand"
             />
           </div>
+          ) : null}
         </>
       )}
 
       {isHost ? (
-        <section className="rounded-2xl border border-teal-200 bg-teal-50 p-4 sm:p-5" aria-labelledby="host-summary">
+        <section className="glass-panel rounded-2xl p-4 sm:p-5" aria-labelledby="host-summary">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 id="host-summary" className="flex items-center gap-2 font-display text-base font-bold text-teal-900">
                 <Building2 className="h-4 w-4" aria-hidden="true" />
-                Your listings
+                Your rental and sale listings
               </h2>
               <p className="mt-0.5 text-xs leading-5 text-teal-900/75">
                 {propertiesQuery.data
