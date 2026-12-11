@@ -85,6 +85,7 @@ def _is_staff(user: User | None) -> bool:
 def list_properties(
     db: Session = Depends(get_db),
     category: str | None = Query(default=None, pattern="^(residential|commercial)$"),
+    listing_type: str | None = Query(default=None, pattern="^(rent|sale)$"),
     county: str | None = None,
     county_id: str | None = None,
     town: str | None = None,
@@ -126,6 +127,7 @@ def list_properties(
     return search_properties(
         db,
         category=category,
+        listing_type=listing_type,
         county=county,
         county_id=county_id,
         town=town,
