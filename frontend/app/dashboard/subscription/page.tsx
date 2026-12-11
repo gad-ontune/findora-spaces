@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -35,10 +35,15 @@ export default function SubscriptionPage() {
   const [purchasing, setPurchasing] = useState<string | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [resumeBusy, setResumeBusy] = useState(false);
+  const [limitReached, setLimitReached] = useState(false);
   const [paymentNote, setPaymentNote] = useState<{
     tone: "success" | "warning" | "info";
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    setLimitReached(new URLSearchParams(window.location.search).get("reason") === "limit");
+  }, []);
 
   const subscriptionQuery = useQuery({
     queryKey: ["subscription"],
@@ -153,6 +158,18 @@ export default function SubscriptionPage() {
           </LinkButton>
         }
       />
+
+      {limitReached ? (
+        <InlineNote tone="warning">
+          <span className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              You have reached your listing limit. Choose a larger plan below to add more
+              properties, or archive a listing you no longer need.
+            </span>
+          </span>
+        </InlineNote>
+      ) : null}
 
       <InlineNote>
         <span className="flex items-start gap-2">

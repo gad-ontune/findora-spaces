@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ShieldAlert } from "lucide-react";
 
@@ -13,6 +15,7 @@ import { api } from "@/lib/api";
 import type { SubscriptionPayload } from "@/lib/types";
 
 export default function NewPropertyPage() {
+  const router = useRouter();
   const { user, loading, hasPermission } = useAuth();
   const subscriptionQuery = useQuery({
     queryKey: ["subscription"],
@@ -20,6 +23,11 @@ export default function NewPropertyPage() {
     enabled: Boolean(user),
   });
   const subscription = subscriptionQuery.data?.subscription;
+  const outOfListings = Boolean(subscription && !subscription.can_create_listing);
+
+  useEffect(() => {
+    if (outOfListings) router.replace("/dashboard/subscription?reason=limit");
+  }, [outOfListings, router]);
 
   if (loading || !user) {
     return (
@@ -102,7 +110,19 @@ export default function NewPropertyPage() {
         information about a real property you are authorised to advertise.
       </InlineNote>
 
-      <PropertyForm mode="create" />
+      {outOfListings ? (
+        <div className="surface space-y-3 p-6 text-center">
+          <ShieldAlert className="mx-auto h-8 w-8 text-teal-700" aria-hidden="true" />
+          <h2 className="font-display text-lg font-bold text-ink-900">You have reached your listing limit</h2>
+          <p className="mx-auto max-w-md text-sm leading-6 text-ink-500">
+            Taking you to your plans so you can choose a larger listing allowance or review what is
+            already active on your account.
+          </p>
+          <LinkButton href="/dashboard/subscription?reason=limit">View plans</LinkButton>
+        </div>
+      ) : (
+        <PropertyForm mode="create" />
+      )}
     </div>
   );
 }
