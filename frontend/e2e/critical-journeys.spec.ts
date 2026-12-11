@@ -158,11 +158,11 @@ test.describe("assisted search", () => {
     await expect(page.getByRole("heading", { name: "Find it for me" })).toBeVisible();
 
     await page.getByLabel("County").selectOption({ label: "Migori" });
-    await page.getByLabel("Town or city").selectOption({ label: "Kehancha (Migori)" });
+    await page.getByLabel("Town or city").selectOption({ label: "Nairobi (Nairobi City)" });
     await page.getByLabel("Maximum budget (KES)").fill("15000");
     await page
       .getByLabel("What should we know?")
-      .fill("Playwright journey: quiet compound, secure water, close to Kehancha market.");
+      .fill("Playwright journey: quiet compound, secure water, close to the market.");
     await page.getByLabel(/I consent to Findora reviewing my request/i).check();
 
     await page.getByRole("button", { name: "Submit assisted search request" }).click();
