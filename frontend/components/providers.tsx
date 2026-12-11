@@ -156,8 +156,11 @@ function AuthProvider({ children }: { children: ReactNode }) {
     refresh().finally(() => setLoading(false));
   }, [refresh]);
 
-  const login = useCallback(async (phone: string, password: string) => {
-    const payload = await api.post<{ user: User }>("/auth/login", { phone, password });
+  const login = useCallback(async (identifier: string, password: string) => {
+    const body = identifier.includes("@")
+      ? { email: identifier.trim(), password }
+      : { phone: identifier.trim(), password };
+    const payload = await api.post<{ user: User }>("/auth/login", body);
     setUser(payload.user);
     return payload.user;
   }, []);

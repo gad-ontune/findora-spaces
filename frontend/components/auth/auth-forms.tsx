@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Eye, EyeOff, KeyRound, LockKeyhole, Phone, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 
+import { GoogleSignIn } from "@/components/auth/google-signin";
 import { useAuth } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select } from "@/components/ui/form";
@@ -78,17 +79,32 @@ export function LoginForm({ next }: { next: string | null }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <Field label="Phone number" htmlFor="login-phone" required hint="Use the Kenyan number on your Findora account.">
+      {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
+        <>
+          <GoogleSignIn next={next} />
+          <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-400">
+            <span className="h-px flex-1 bg-ink-900/10" aria-hidden="true" />
+            or use phone or email
+            <span className="h-px flex-1 bg-ink-900/10" aria-hidden="true" />
+          </div>
+        </>
+      ) : null}
+      <Field
+        label="Phone number or email"
+        htmlFor="login-phone"
+        required
+        hint="Use the phone number or email on your Findora account."
+      >
         <div className="relative">
           <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
           <Input
             id="login-phone"
-            type="tel"
-            autoComplete="tel"
+            type="text"
+            autoComplete="username"
             required
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
-            placeholder="+254 7XX XXX XXX"
+            placeholder="+254 7XX XXX XXX or you@example.com"
             className="pl-9"
           />
         </div>
