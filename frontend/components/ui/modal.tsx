@@ -57,7 +57,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-lift sm:rounded-3xl",
+          "glass-panel-strong relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl shadow-lift sm:rounded-3xl",
           size === "sm" && "sm:max-w-md",
           size === "md" && "sm:max-w-xl",
           size === "lg" && "sm:max-w-3xl",

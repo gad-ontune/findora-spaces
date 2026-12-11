@@ -81,7 +81,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "rounded-2xl border p-4 sm:p-5",
+        "neu-card rounded-2xl border p-4 sm:p-5",
         tone === "ivory" && "border-ink-900/10 bg-white",
         tone === "teal" && "border-teal-800 bg-teal-800 text-ivory-50",
         tone === "sand" && "border-sand-300 bg-sand-100",
