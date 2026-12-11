@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -94,6 +95,21 @@ app.add_middleware(
 )
 app.add_middleware(CsrfMiddleware)
 app.add_middleware(RequestContextMiddleware)
+if settings.trusted_host_list:
+    # Outermost middleware: reject requests whose Host header is not expected.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_host_list)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if settings.is_production:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    return response
 
 media_dir = Path(settings.upload_dir)
 media_dir.mkdir(parents=True, exist_ok=True)

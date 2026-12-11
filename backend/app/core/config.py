@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     secret_key: str = "dev-only-secret-change-me"
     frontend_url: str = "http://localhost:3000"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    trusted_hosts: str = ""
 
     database_url: str = (
         "postgresql+psycopg://findora:findora_dev_password@localhost:5455/findora"
@@ -70,14 +71,51 @@ class Settings(BaseSettings):
     default_freshness_days: int = 14
     availability_reminder_days: int = 3
 
-    @field_validator("secret_key")
-    @classmethod
-    def warn_production_secret(cls, value: str) -> str:
-        return value
+    @model_validator(mode="after")
+    def enforce_production_hardening(self) -> "Settings":
+        """Refuse to boot production with development-grade settings.
+
+        Failing fast here is safer than serving a production deployment that
+        leaks OTP codes, accepts HTTP session cookies or fakes payments.
+        """
+        if self.environment != "production":
+            return self
+        problems: list[str] = []
+        if self.debug:
+            problems.append("DEBUG must be false")
+        if not self.cookie_secure:
+            problems.append("COOKIE_SECURE must be true behind HTTPS")
+        if self.otp_debug:
+            problems.append("OTP_DEBUG must be false")
+        if self.mpesa_mock:
+            problems.append("MPESA_MOCK must be false with real Daraja credentials")
+        weak_secrets = {
+            "dev-only-secret-change-me",
+            "change-me-to-a-long-random-value-in-production",
+            "test-only-secret-key",
+        }
+        if self.secret_key in weak_secrets or len(self.secret_key) < 32:
+            problems.append("SECRET_KEY must be a long random value")
+        if self.auto_create_tables:
+            problems.append("AUTO_CREATE_TABLES must be false; run alembic instead")
+        if any(
+            origin.startswith(("http://localhost", "http://127.0.0.1"))
+            for origin in self.cors_origin_list
+        ):
+            problems.append("CORS_ORIGINS must not point at localhost")
+        if problems:
+            raise ValueError(
+                "Insecure production configuration: " + "; ".join(problems) + "."
+            )
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def trusted_host_list(self) -> list[str]:
+        return [h.strip() for h in self.trusted_hosts.split(",") if h.strip()]
 
     @property
     def is_production(self) -> bool:
