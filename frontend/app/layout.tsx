@@ -66,7 +66,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-KE" className={`${inter.variable} ${manrope.variable}`}>
-      <body className="min-h-screen bg-ivory-50 font-sans text-ink-800 antialiased">
+      <body className="min-h-screen font-sans text-ink-800 antialiased">
         <Providers>
           <a href="#main-content" className="skip-link">
             Skip to main content
