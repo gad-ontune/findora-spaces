@@ -46,7 +46,7 @@ export function PropertyCard({
               className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-teal-100 via-ivory-200 to-sand-200">
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-teal-100 via-ivory-200 to-sage-100">
               {property.category === "commercial" ? (
                 <Store className="h-10 w-10 text-teal-700/50" aria-hidden="true" />
               ) : (
@@ -55,8 +55,8 @@ export function PropertyCard({
             </div>
           )}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            {property.listing_type === "sale" ? <Badge tone="terracotta">For sale</Badge> : null}
-            {property.is_featured ? <Badge tone="sand">Featured</Badge> : null}
+            {property.listing_type === "sale" ? <Badge tone="teal">For sale</Badge> : null}
+            {property.is_featured ? <Badge tone="sage">Featured</Badge> : null}
             {property.verification.level === "strong" ? (
               <Badge tone="green">
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />

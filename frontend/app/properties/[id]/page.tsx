@@ -193,10 +193,10 @@ export default async function PropertyDetailPage({
           <PropertyGallery media={property.media} title={property.title} />
 
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <Badge tone={isForSale ? "terracotta" : "teal"}>
+            <Badge tone="teal">
               {isForSale ? "For sale" : "For rent"}
             </Badge>
-            {property.is_featured ? <Badge tone="sand">Featured</Badge> : null}
+            {property.is_featured ? <Badge tone="sage">Featured</Badge> : null}
             <Badge tone={property.verification.level === "strong" ? "green" : property.verification.level === "moderate" ? "teal" : "slate"}>
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               {property.verification.summary}
