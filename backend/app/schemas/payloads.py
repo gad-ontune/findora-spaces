@@ -116,7 +116,7 @@ class PropertyLocationIn(StrictModel):
 
 class RentalTermsIn(StrictModel):
     currency: str = Field(default="KES", min_length=3, max_length=3)
-    rent_amount: float = Field(gt=0, le=10_000_000)
+    rent_amount: float = Field(gt=0, le=1_000_000_000)
     deposit_amount: float = Field(default=0, ge=0, le=100_000_000)
     rent_period: Literal["monthly", "quarterly", "biannual", "annual"] = "monthly"
     agency_fee: float | None = Field(default=None, ge=0)
@@ -166,6 +166,8 @@ class PropertyCreateIn(StrictModel):
     description: str = Field(min_length=40, max_length=8000)
     category: Literal["residential", "commercial"]
     property_type: str = Field(min_length=2, max_length=60)
+    listing_type: Literal["rent", "sale"] = "rent"
+    inventory_details: str | None = Field(default=None, max_length=4000)
     location: PropertyLocationIn
     terms: RentalTermsIn
     residential: ResidentialDetailsIn | None = None
@@ -184,6 +186,8 @@ class PropertyCreateIn(StrictModel):
             raise ValueError("Residential details are required for residential properties")
         if self.category == "commercial" and self.commercial is None:
             raise ValueError("Commercial details are required for commercial properties")
+        if self.listing_type == "sale" and not (self.inventory_details or "").strip():
+            raise ValueError("Describe what is included in the sale (stock, fittings, buildings or land)")
         if not self.confirm_authority:
             raise ValueError("You must confirm authority to list this property")
         return self
@@ -193,6 +197,8 @@ class PropertyUpdateIn(StrictModel):
     title: str | None = Field(default=None, min_length=8, max_length=200)
     description: str | None = Field(default=None, min_length=40, max_length=8000)
     property_type: str | None = Field(default=None, min_length=2, max_length=60)
+    listing_type: Literal["rent", "sale"] | None = None
+    inventory_details: str | None = Field(default=None, max_length=4000)
     location: PropertyLocationIn | None = None
     terms: RentalTermsIn | None = None
     residential: ResidentialDetailsIn | None = None
