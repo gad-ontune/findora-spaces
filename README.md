@@ -218,15 +218,22 @@ To use real providers, set the corresponding credentials and callback values in 
 
 ## Production checklist
 
+The API refuses to start when `ENVIRONMENT=production` and any of these are still development-grade: `DEBUG`, `COOKIE_SECURE`, `OTP_DEBUG`, `MPESA_MOCK`, `AUTO_CREATE_TABLES`, a weak/placeholder `SECRET_KEY`, or localhost CORS origins.
+
 1. Replace `SECRET_KEY` with a long random value.
-2. Set `ENVIRONMENT=production`, `DEBUG=false`, `COOKIE_SECURE=true` and the real `FRONTEND_URL`/`CORS_ORIGINS`.
+2. Set `PUBLIC_SITE_URL`, `TRUSTED_HOSTS` and the real provider credentials in `.env`.
 3. Configure a managed PostGIS database and Redis, and set `DATABASE_URL` and `REDIS_URL`.
-4. Set real M-Pesa, SMS, email and WhatsApp credentials, plus `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` if Google Maps should replace MapLibre. Set `MPESA_MOCK=false`.
+4. Set real M-Pesa, SMS, email and WhatsApp credentials, plus `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` if Google Maps should replace MapLibre.
 5. Use S3-compatible storage or a persistent volume for uploads and back it up.
-6. Run the API, Celery worker and Celery beat as separate services.
+6. Deploy with the production overlay, which disables demo seeding, debug OTPs, mock payments, auto table creation and insecure cookies, and runs multiple API workers:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+   ```
+
 7. Terminate TLS at a reverse proxy and keep `/api/` same-origin through the Next.js rewrite.
 8. Back up Postgres and verify restore procedures before launch.
-9. Run `pytest`, the smoke suite and the Playwright journeys against staging.
+9. Run `pytest`, the smoke suite and the Playwright journeys against staging. GitHub Actions runs the backend suite and frontend typecheck on every push and pull request.
 
 ## Safety and data honesty
 
