@@ -32,6 +32,8 @@ class Property(Base, UUIDMixin, TimestampMixin):
     description: Mapped[str] = mapped_column(Text)
     category: Mapped[str] = mapped_column(String(30), index=True)
     property_type: Mapped[str] = mapped_column(String(60), index=True)
+    listing_type: Mapped[str] = mapped_column(String(20), default="rent", index=True)
+    inventory_details: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(30), default="pending", index=True)
     availability_status: Mapped[str] = mapped_column(
         String(30), default="unconfirmed", index=True
