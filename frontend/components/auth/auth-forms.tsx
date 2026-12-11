@@ -68,7 +68,6 @@ export function LoginForm({ next }: { next: string | null }) {
     try {
       const signedIn = await login(phone, password);
       router.replace(destination ?? dashboardForUser(signedIn));
-      router.refresh();
     } catch (error) {
       if (error instanceof ApiError && error.code === "phone_not_verified") setUnverified(true);
       capture(error);
@@ -419,7 +418,6 @@ export function VerifyForm({ phone: initialPhone, next }: { phone: string; next:
       const verified = await verifyPhone(phone, code.trim());
       window.sessionStorage.removeItem("findora_otp_hint");
       router.replace(safeNextPath(next) ?? dashboardForUser(verified));
-      router.refresh();
     } catch (error) {
       capture(error);
     } finally {
