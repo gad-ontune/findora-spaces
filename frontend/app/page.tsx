@@ -250,6 +250,45 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Categories */}
+      <section className="border-y border-ink-900/10 bg-ivory-100">
+        <div className="container-page py-12 sm:py-16">
+          <SectionHeading
+            eyebrow="Browse by type"
+            title="Start with the kind of space you need"
+            description="Residential and commercial discovery share the same verification and freshness standards."
+          />
+          <div className="grid gap-8 lg:grid-cols-2">
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-display text-base font-bold text-ink-900">Homes</h3>
+                <Link href="/properties?category=residential" className="text-xs font-semibold text-teal-700 hover:underline">
+                  All residential
+                </Link>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {home.residential_types.slice(0, 8).map((type) => (
+                  <TypeTile key={type.value} type={type} category="residential" />
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-display text-base font-bold text-ink-900">Business premises</h3>
+                <Link href="/properties?category=commercial" className="text-xs font-semibold text-teal-700 hover:underline">
+                  All commercial
+                </Link>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {home.commercial_types.slice(0, 8).map((type) => (
+                  <TypeTile key={type.value} type={type} category="commercial" />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Featured */}
       {home.featured.length > 0 ? (
         <section className="container-page py-12 sm:py-16">
@@ -301,45 +340,6 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
-
-      {/* Categories */}
-      <section className="border-y border-ink-900/10 bg-ivory-100">
-        <div className="container-page py-12 sm:py-16">
-          <SectionHeading
-            eyebrow="Browse by type"
-            title="Start with the kind of space you need"
-            description="Residential and commercial discovery share the same verification and freshness standards."
-          />
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-ink-900">Homes</h3>
-                <Link href="/properties?category=residential" className="text-xs font-semibold text-teal-700 hover:underline">
-                  All residential
-                </Link>
-              </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {home.residential_types.slice(0, 8).map((type) => (
-                  <TypeTile key={type.value} type={type} category="residential" />
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-ink-900">Business premises</h3>
-                <Link href="/properties?category=commercial" className="text-xs font-semibold text-teal-700 hover:underline">
-                  All commercial
-                </Link>
-              </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {home.commercial_types.slice(0, 8).map((type) => (
-                  <TypeTile key={type.value} type={type} category="commercial" />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Recent + locations */}
       <section className="container-page py-12 sm:py-16">
