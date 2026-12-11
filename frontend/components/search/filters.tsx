@@ -4,13 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Filter, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Input, Select } from "@/components/ui/form";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Checkbox, Field, Input } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import type { ConfigPayload } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type SearchFilterState = {
   category: string;
+  listing_type: string;
   q: string;
   county_id: string;
   town_id: string;
@@ -29,6 +31,7 @@ export type SearchFilterState = {
 
 export const EMPTY_FILTERS: SearchFilterState = {
   category: "",
+  listing_type: "",
   q: "",
   county_id: "",
   town_id: "",
@@ -48,6 +51,7 @@ export const EMPTY_FILTERS: SearchFilterState = {
 export function filtersFromParams(params: URLSearchParams): SearchFilterState {
   return {
     category: params.get("category") ?? "",
+    listing_type: params.get("listing_type") ?? "",
     q: params.get("q") ?? "",
     county_id: params.get("county_id") ?? "",
     town_id: params.get("town_id") ?? "",
@@ -80,6 +84,7 @@ export function filtersToQuery(filters: SearchFilterState): Record<string, strin
 export function countActiveFilters(filters: SearchFilterState): number {
   let count = 0;
   if (filters.category) count += 1;
+  if (filters.listing_type) count += 1;
   if (filters.q) count += 1;
   if (filters.county_id || filters.town_id) count += 1;
   if (filters.min_rent || filters.max_rent) count += 1;
@@ -134,6 +139,49 @@ export function SearchFilters({
       amenity.applies_to === draft.category,
   );
 
+  const countyOptions = [
+    { value: "", label: "All counties" },
+    ...(config?.counties ?? []).map((county) => ({ value: county.id, label: county.name })),
+  ];
+  const townOptions = [
+    { value: "", label: "All towns" },
+    ...townsForCounty.map((town) => ({ value: town.id, label: town.name })),
+  ];
+  const propertyTypeOptions = [
+    { value: "", label: "Any type" },
+    ...propertyTypes.map((type) => ({
+      value: type.value,
+      label: type.count !== undefined ? `${type.label} (${type.count})` : type.label,
+    })),
+  ];
+  const bedroomOptions = [
+    { value: "", label: "Any" },
+    ...[1, 2, 3, 4, 5].map((count) => ({ value: String(count), label: `${count}+` })),
+  ];
+  const bathroomOptions = [
+    { value: "", label: "Any" },
+    ...[1, 2, 3, 4].map((count) => ({ value: String(count), label: `${count}+` })),
+  ];
+  const furnishingOptions = [
+    { value: "", label: "Any" },
+    { value: "furnished", label: "Furnished" },
+    { value: "semi_furnished", label: "Semi-furnished" },
+    { value: "unfurnished", label: "Unfurnished" },
+  ];
+  const verificationOptions = (
+    config?.filters.verification_filters ?? [{ value: "any", label: "Any completed verification" }]
+  ).map((option) => ({ value: option.value, label: option.label }));
+  const freshnessOptions = [
+    { value: "", label: "Any fresh listing" },
+    { value: "3", label: "In the last 3 days" },
+    { value: "7", label: "In the last 7 days" },
+    { value: "14", label: "In the last 14 days" },
+  ];
+  const sortOptions = (config?.filters.sort_options ?? []).map((option) => ({
+    value: option.value,
+    label: option.label,
+  }));
+
   function set<K extends keyof SearchFilterState>(key: K, next: SearchFilterState[K]) {
     setDraft((current) => ({ ...current, [key]: next }));
   }
@@ -144,14 +192,46 @@ export function SearchFilters({
   }
 
   function reset() {
-    const next = { ...EMPTY_FILTERS, category: draft.category, q: draft.q, sort: draft.sort };
+    const next = {
+      ...EMPTY_FILTERS,
+      category: draft.category,
+      listing_type: draft.listing_type,
+      q: draft.q,
+      sort: draft.sort,
+    };
     setDraft(next);
     onApply(next);
     setMobileOpen(false);
   }
 
   const panel = (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <div>
+        <p className="label">Looking to</p>
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-ink-900/10 bg-ivory-100 p-1">
+          {[
+            { value: "", label: "All" },
+            { value: "rent", label: "Rent" },
+            { value: "sale", label: "Buy" },
+          ].map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setDraft((current) => ({ ...current, listing_type: option.value }))}
+              className={cn(
+                "rounded-lg px-2 py-1.5 text-xs font-semibold transition",
+                draft.listing_type === option.value
+                  ? "bg-white text-teal-800 shadow-sm"
+                  : "text-ink-500 hover:text-ink-800",
+              )}
+              aria-pressed={draft.listing_type === option.value}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div>
         <p className="label">Category</p>
         <div className="grid grid-cols-3 gap-1 rounded-xl border border-ink-900/10 bg-ivory-100 p-1">
@@ -173,7 +253,7 @@ export function SearchFilters({
                 setDraft(next);
               }}
               className={cn(
-                "rounded-lg px-2 py-2 text-xs font-semibold transition",
+                "rounded-lg px-2 py-1.5 text-xs font-semibold transition",
                 draft.category === option.value
                   ? "bg-white text-teal-800 shadow-sm"
                   : "text-ink-500 hover:text-ink-800",
@@ -192,6 +272,7 @@ export function SearchFilters({
           value={draft.q}
           onChange={(event) => set("q", event.target.value)}
           placeholder="e.g. two bedroom near market"
+          className="h-9 py-0 text-sm"
           onKeyDown={(event) => {
             if (event.key === "Enter") apply();
           }}
@@ -200,43 +281,36 @@ export function SearchFilters({
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="County" htmlFor="filter-county">
-          <Select
+          <FilterSelect
             id="filter-county"
+            label="County"
             value={draft.county_id}
-            onChange={(event) => {
+            onChange={(next) => {
               setDraft((current) => ({
                 ...current,
-                county_id: event.target.value,
+                county_id: next,
                 town_id: "",
               }));
             }}
-          >
-            <option value="">All counties</option>
-            {config?.counties.map((county) => (
-              <option key={county.id} value={county.id}>
-                {county.name}
-              </option>
-            ))}
-          </Select>
+            options={countyOptions}
+          />
         </Field>
         <Field label="Town" htmlFor="filter-town">
-          <Select
+          <FilterSelect
             id="filter-town"
+            label="Town"
             value={draft.town_id}
-            onChange={(event) => set("town_id", event.target.value)}
-          >
-            <option value="">All towns</option>
-            {townsForCounty.map((town) => (
-              <option key={town.id} value={town.id}>
-                {town.name}
-              </option>
-            ))}
-          </Select>
+            onChange={(next) => set("town_id", next)}
+            options={townOptions}
+          />
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Min rent (KES)" htmlFor="filter-min-rent">
+        <Field
+          label={draft.listing_type === "sale" ? "Min price (KES)" : "Min rent (KES)"}
+          htmlFor="filter-min-rent"
+        >
           <Input
             id="filter-min-rent"
             type="number"
@@ -245,9 +319,13 @@ export function SearchFilters({
             value={draft.min_rent}
             onChange={(event) => set("min_rent", event.target.value)}
             placeholder="3,000"
+            className="h-9 py-0 text-sm"
           />
         </Field>
-        <Field label="Max rent (KES)" htmlFor="filter-max-rent">
+        <Field
+          label={draft.listing_type === "sale" ? "Max price (KES)" : "Max rent (KES)"}
+          htmlFor="filter-max-rent"
+        >
           <Input
             id="filter-max-rent"
             type="number"
@@ -256,101 +334,74 @@ export function SearchFilters({
             value={draft.max_rent}
             onChange={(event) => set("max_rent", event.target.value)}
             placeholder="25,000"
+            className="h-9 py-0 text-sm"
           />
         </Field>
       </div>
 
       <Field label="Property type" htmlFor="filter-type">
-        <Select
+        <FilterSelect
           id="filter-type"
+          label="Property type"
           value={draft.property_type}
-          onChange={(event) => set("property_type", event.target.value)}
-        >
-          <option value="">Any type</option>
-          {propertyTypes.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
-              {type.count !== undefined ? ` (${type.count})` : ""}
-            </option>
-          ))}
-        </Select>
+          onChange={(next) => set("property_type", next)}
+          options={propertyTypeOptions}
+        />
       </Field>
 
       {draft.category !== "commercial" ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Bedrooms (min)" htmlFor="filter-beds">
-            <Select
+            <FilterSelect
               id="filter-beds"
+              label="Bedrooms (min)"
               value={draft.bedrooms_min}
-              onChange={(event) => set("bedrooms_min", event.target.value)}
-            >
-              <option value="">Any</option>
-              {[1, 2, 3, 4, 5].map((count) => (
-                <option key={count} value={count}>
-                  {count}+
-                </option>
-              ))}
-            </Select>
+              onChange={(next) => set("bedrooms_min", next)}
+              options={bedroomOptions}
+            />
           </Field>
           <Field label="Bathrooms (min)" htmlFor="filter-baths">
-            <Select
+            <FilterSelect
               id="filter-baths"
+              label="Bathrooms (min)"
               value={draft.bathrooms_min}
-              onChange={(event) => set("bathrooms_min", event.target.value)}
-            >
-              <option value="">Any</option>
-              {[1, 2, 3, 4].map((count) => (
-                <option key={count} value={count}>
-                  {count}+
-                </option>
-              ))}
-            </Select>
+              onChange={(next) => set("bathrooms_min", next)}
+              options={bathroomOptions}
+            />
           </Field>
         </div>
       ) : null}
 
       {draft.category !== "commercial" ? (
         <Field label="Furnishing" htmlFor="filter-furnishing">
-          <Select
+          <FilterSelect
             id="filter-furnishing"
+            label="Furnishing"
             value={draft.furnishing}
-            onChange={(event) => set("furnishing", event.target.value)}
-          >
-            <option value="">Any</option>
-            <option value="furnished">Furnished</option>
-            <option value="semi_furnished">Semi-furnished</option>
-            <option value="unfurnished">Unfurnished</option>
-          </Select>
+            onChange={(next) => set("furnishing", next)}
+            options={furnishingOptions}
+          />
         </Field>
       ) : null}
 
       <Field label="Verification" htmlFor="filter-verified">
-        <Select
+        <FilterSelect
           id="filter-verified"
+          label="Verification"
           value={draft.verified}
-          onChange={(event) => set("verified", event.target.value)}
-        >
-          {(config?.filters.verification_filters ?? [{ value: "any", label: "Any completed verification" }]).map(
-            (option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ),
-          )}
-        </Select>
+          onChange={(next) => set("verified", next)}
+          options={verificationOptions}
+        />
       </Field>
 
       <Field label="Availability confirmed" htmlFor="filter-fresh">
-        <Select
+        <FilterSelect
           id="filter-fresh"
+          label="Availability confirmed"
           value={draft.recently_confirmed_days}
-          onChange={(event) => set("recently_confirmed_days", event.target.value)}
-        >
-          <option value="">Any fresh listing</option>
-          <option value="3">In the last 3 days</option>
-          <option value="7">In the last 7 days</option>
-          <option value="14">In the last 14 days</option>
-        </Select>
+          onChange={(next) => set("recently_confirmed_days", next)}
+          options={freshnessOptions}
+        />
       </Field>
 
       <fieldset>
@@ -410,25 +461,20 @@ export function SearchFilters({
             </span>
           ) : null}
         </Button>
-        <Select
-          aria-label="Sort results"
+        <FilterSelect
+          label="Sort results"
           value={draft.sort}
-          onChange={(event) => {
-            const next = { ...draft, sort: event.target.value };
-            setDraft(next);
-            apply(next);
+          onChange={(next) => {
+            const updated = { ...draft, sort: next };
+            setDraft(updated);
+            apply(updated);
           }}
+          options={sortOptions}
           className="w-auto min-w-36"
-        >
-          {(config?.filters.sort_options ?? []).map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
+        />
       </div>
 
-      <aside className="surface sticky top-24 hidden max-h-[calc(100vh-7rem)] overflow-y-auto p-5 lg:block">
+      <aside className="glass-panel sticky top-24 hidden max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl p-4 lg:block">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink-900">
             <Filter className="h-4 w-4 text-teal-600" aria-hidden="true" />
@@ -465,6 +511,7 @@ export function ActiveFilterPills({
 }) {
   const pills: { key: keyof SearchFilterState; label: string }[] = [];
   if (filters.category) pills.push({ key: "category", label: filters.category === "residential" ? "Homes" : "Business" });
+  if (filters.listing_type) pills.push({ key: "listing_type", label: filters.listing_type === "sale" ? "For sale" : "For rent" });
   if (filters.q) pills.push({ key: "q", label: `“${filters.q}”` });
   if (filters.min_rent) pills.push({ key: "min_rent", label: `Min ${filters.min_rent}` });
   if (filters.max_rent) pills.push({ key: "max_rent", label: `Max ${filters.max_rent}` });
