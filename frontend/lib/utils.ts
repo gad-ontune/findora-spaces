@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatKes(value: number | null | undefined): string {
-  if (value === null || value === undefined) return "Rent on request";
+  if (value === null || value === undefined) return "Price on request";
   return new Intl.NumberFormat("en-KE", {
     style: "currency",
     currency: "KES",
@@ -74,6 +74,9 @@ const PROPERTY_TYPE_LABELS: Record<string, string> = {
   maisonette: "Maisonette",
   bungalow: "Bungalow",
   apartment: "Apartment",
+  apartment_block: "Apartment block",
+  rental_compound: "Rental compound",
+  commercial_building: "Commercial building",
   townhouse: "Townhouse",
   villa: "Villa",
   hostel: "Hostel",
@@ -101,6 +104,21 @@ export function titleize(value: string | null | undefined): string {
 export function propertyTypeLabel(value: string | null | undefined): string {
   if (!value) return "Property";
   return PROPERTY_TYPE_LABELS[value] ?? titleize(value);
+}
+
+export function listingTypeLabel(value: string | null | undefined): string {
+  return value === "sale" ? "For sale" : "For rent";
+}
+
+export function propertyPriceLabel(
+  value: number | null | undefined,
+  listingType: string | null | undefined,
+  rentPeriod?: string | null,
+): string {
+  if (value === null || value === undefined) return "Price on request";
+  const price = formatKes(value);
+  if (listingType === "sale") return price;
+  return `${price}/${rentPeriod === "monthly" ? "month" : titleize(rentPeriod ?? "monthly").toLowerCase()}`;
 }
 
 export function availabilityLabel(value: string | null | undefined, isFresh?: boolean): string {
