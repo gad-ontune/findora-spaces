@@ -84,8 +84,8 @@ const config: Config = {
         "4xl": ["2.3125rem", { lineHeight: "2.625rem" }],
       },
       boxShadow: {
-        card: "0 1px 2px rgba(15,23,42,0.05), 0 2px 6px rgba(15,23,42,0.04), 0 14px 34px -18px rgba(15,23,42,0.22)",
-        lift: "0 2px 4px rgba(15,23,42,0.07), 0 6px 14px -6px rgba(15,23,42,0.1), 0 28px 56px -24px rgba(15,23,42,0.32)",
+        card: "7px 7px 18px rgba(163,177,198,0.45), -6px -6px 16px rgba(255,255,255,0.95), inset 0 1px 0 rgba(255,255,255,0.95)",
+        lift: "12px 14px 30px rgba(163,177,198,0.5), -8px -8px 22px rgba(255,255,255,0.98), inset 0 1px 0 rgba(255,255,255,0.95)",
       },
       borderRadius: {
         "4xl": "2rem",

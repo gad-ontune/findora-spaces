@@ -59,30 +59,30 @@ body {
 
   .surface {
     @apply rounded-2xl border bg-white;
-    border-color: rgba(15, 23, 42, 0.07);
+    border-color: rgba(255, 255, 255, 0.9);
     box-shadow:
-      0 1px 2px rgba(15, 23, 42, 0.05),
-      0 3px 8px rgba(15, 23, 42, 0.04),
-      0 18px 40px -22px rgba(15, 23, 42, 0.24),
-      inset 0 1px 0 #ffffff;
+      7px 7px 18px rgba(163, 177, 198, 0.45),
+      -6px -6px 16px rgba(255, 255, 255, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 1px 1px 0 rgba(255, 255, 255, 0.7);
   }
 
   .surface-muted {
     @apply rounded-2xl border bg-white;
-    border-color: rgba(15, 23, 42, 0.06);
+    border-color: rgba(255, 255, 255, 0.75);
     box-shadow:
-      inset 2px 2px 7px rgba(15, 23, 42, 0.05),
-      inset -2px -2px 6px #ffffff;
+      inset 4px 4px 10px rgba(163, 177, 198, 0.35),
+      inset -4px -4px 10px rgba(255, 255, 255, 0.95);
   }
 
   .neu-card {
     @apply rounded-2xl border bg-white;
-    border-color: rgba(15, 23, 42, 0.07);
+    border-color: rgba(255, 255, 255, 0.9);
     box-shadow:
-      0 1px 2px rgba(15, 23, 42, 0.05),
-      0 3px 8px rgba(15, 23, 42, 0.04),
-      0 18px 40px -22px rgba(15, 23, 42, 0.24),
-      inset 0 1px 0 #ffffff;
+      7px 7px 18px rgba(163, 177, 198, 0.45),
+      -6px -6px 16px rgba(255, 255, 255, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 1px 1px 0 rgba(255, 255, 255, 0.7);
     transition:
       transform 200ms ease,
       box-shadow 200ms ease,
@@ -91,63 +91,63 @@ body {
 
   .neu-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(15, 23, 42, 0.1);
+    border-color: #ffffff;
     box-shadow:
-      0 2px 3px rgba(15, 23, 42, 0.06),
-      0 6px 14px rgba(15, 23, 42, 0.05),
-      0 28px 52px -24px rgba(15, 23, 42, 0.3),
-      inset 0 1px 0 #ffffff;
+      10px 12px 26px rgba(163, 177, 198, 0.55),
+      -8px -8px 20px rgba(255, 255, 255, 0.98),
+      inset 0 1px 0 #ffffff,
+      inset 1px 1px 0 rgba(255, 255, 255, 0.8);
   }
 
   .neu-button {
     box-shadow:
-      0 1px 2px rgba(15, 23, 42, 0.08),
-      0 4px 10px -4px rgba(15, 23, 42, 0.14),
-      inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      4px 4px 10px rgba(163, 177, 198, 0.5),
+      -4px -4px 10px rgba(255, 255, 255, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 
   .neu-button:hover {
     box-shadow:
-      0 2px 3px rgba(15, 23, 42, 0.1),
-      0 7px 16px -6px rgba(15, 23, 42, 0.2),
-      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      6px 7px 14px rgba(163, 177, 198, 0.5),
+      -5px -5px 12px rgba(255, 255, 255, 0.98),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
   }
 
   .neu-button:active {
     transform: translateY(1px);
     box-shadow:
-      inset 2px 2px 6px rgba(15, 23, 42, 0.16),
-      inset -1px -1px 4px rgba(255, 255, 255, 0.35);
+      inset 3px 3px 8px rgba(163, 177, 198, 0.6),
+      inset -2px -2px 6px rgba(255, 255, 255, 0.8);
   }
 
   .glass-topbar {
-    background: linear-gradient(180deg, rgba(5, 22, 26, 0.88), rgba(15, 61, 72, 0.74));
+    background: linear-gradient(180deg, rgba(3, 12, 14, 0.92), rgba(3, 12, 14, 0.8));
     -webkit-backdrop-filter: blur(20px) saturate(150%);
     backdrop-filter: blur(20px) saturate(150%);
     box-shadow:
       inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-      0 18px 40px -28px rgba(5, 22, 26, 0.7);
+      0 18px 40px -28px rgba(3, 12, 14, 0.75);
   }
 
   .glass-panel {
     border: 1px solid rgba(255, 255, 255, 0.9);
-    background: rgba(255, 255, 255, 0.93);
+    background: rgba(255, 255, 255, 0.9);
     -webkit-backdrop-filter: blur(20px) saturate(140%);
     backdrop-filter: blur(20px) saturate(140%);
     box-shadow:
-      0 2px 6px rgba(15, 23, 42, 0.04),
-      0 22px 48px -26px rgba(15, 23, 42, 0.32),
+      7px 7px 18px rgba(163, 177, 198, 0.4),
+      -6px -6px 16px rgba(255, 255, 255, 0.9),
       inset 0 1px 0 #ffffff;
   }
 
   .glass-panel-strong {
     border: 1px solid rgba(255, 255, 255, 0.95);
-    background: rgba(255, 255, 255, 0.97);
+    background: rgba(255, 255, 255, 0.96);
     -webkit-backdrop-filter: blur(26px) saturate(150%);
     backdrop-filter: blur(26px) saturate(150%);
     box-shadow:
-      0 3px 8px rgba(15, 23, 42, 0.05),
-      0 34px 72px -30px rgba(15, 23, 42, 0.38),
+      10px 12px 28px rgba(163, 177, 198, 0.45),
+      -8px -8px 22px rgba(255, 255, 255, 0.95),
       inset 0 1px 0 #ffffff;
   }
 
@@ -160,10 +160,10 @@ body {
   }
 
   .bottom-nav-active {
-    background: linear-gradient(140deg, #217083 0%, #0f3d48 55%, #05161a 100%);
+    background: linear-gradient(150deg, #05161a 0%, #030c0e 60%, #020809 100%);
     box-shadow:
-      0 8px 18px -8px rgba(5, 22, 26, 0.7),
-      0 0 0 1px rgba(255, 255, 255, 0.18) inset,
+      0 8px 18px -8px rgba(3, 12, 14, 0.75),
+      0 0 0 1px rgba(255, 255, 255, 0.16) inset,
       0 0 16px rgba(33, 112, 131, 0.55),
       0 0 34px rgba(33, 112, 131, 0.32);
     animation: bottom-nav-glow 3.2s ease-in-out infinite;
@@ -237,15 +237,15 @@ body {
   0%,
   100% {
     box-shadow:
-      0 8px 18px -8px rgba(5, 22, 26, 0.7),
-      0 0 0 1px rgba(255, 255, 255, 0.18) inset,
+      0 8px 18px -8px rgba(3, 12, 14, 0.75),
+      0 0 0 1px rgba(255, 255, 255, 0.16) inset,
       0 0 16px rgba(33, 112, 131, 0.55),
       0 0 34px rgba(33, 112, 131, 0.32);
   }
   50% {
     box-shadow:
-      0 8px 20px -8px rgba(5, 22, 26, 0.75),
-      0 0 0 1px rgba(255, 255, 255, 0.22) inset,
+      0 8px 20px -8px rgba(3, 12, 14, 0.8),
+      0 0 0 1px rgba(255, 255, 255, 0.2) inset,
       0 0 22px rgba(77, 179, 203, 0.62),
       0 0 44px rgba(33, 112, 131, 0.38);
   }
