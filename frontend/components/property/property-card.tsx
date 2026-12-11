@@ -132,8 +132,8 @@ export function PropertyCard({
         </div>
 
         {property.listing_type === "sale" && property.inventory_details ? (
-          <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-sand-100 px-3 py-2 text-xs leading-5 text-ink-700">
-            <PackageOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-terracotta-600" aria-hidden="true" />
+          <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-sage-100 px-3 py-2 text-xs leading-5 text-teal-900">
+            <PackageOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" aria-hidden="true" />
             <span className="line-clamp-2">{property.inventory_details}</span>
           </p>
         ) : null}

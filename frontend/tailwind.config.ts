@@ -24,7 +24,7 @@ const config: Config = {
         },
         ivory: {
           50: "#FFFFFF",
-          100: "#F7F9F9",
+          100: "#FFFFFF",
           200: "#EEF2F3",
           300: "#E1E8E9",
           400: "#D0DADC",

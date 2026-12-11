@@ -293,16 +293,16 @@ export default async function PropertyDetailPage({
           </section>
 
           {isForSale && property.inventory_details ? (
-            <section className="mt-8 overflow-hidden rounded-3xl border border-terracotta-200 bg-gradient-to-br from-sand-100 via-ivory-50 to-teal-50">
-              <div className="border-b border-terracotta-200/70 px-5 py-4 sm:px-6">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-terracotta-700">Included in the sale</p>
+            <section className="mt-8 overflow-hidden rounded-3xl border border-ink-900/10 bg-white shadow-card">
+              <div className="border-b border-ink-900/10 px-5 py-4 sm:px-6">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-700">Included in the sale</p>
                 <h2 className="mt-1 font-display text-xl font-bold text-ink-900">
                   What the buyer gets with this property
                 </h2>
               </div>
               <div className="px-5 py-5 sm:px-6">
                 <p className="whitespace-pre-line text-sm leading-7 text-ink-700">{property.inventory_details}</p>
-                <p className="mt-4 rounded-xl border border-terracotta-200 bg-white/70 px-3.5 py-3 text-xs leading-5 text-ink-600">
+                <p className="mt-4 rounded-xl border border-ink-900/10 bg-ivory-100 px-3.5 py-3 text-xs leading-5 text-ink-600">
                   Stock, fittings and handover items should be counted and listed in the sale agreement. Ask the seller
                   for a written inventory and confirm everything on handover day.
                 </p>
@@ -715,7 +715,7 @@ export default async function PropertyDetailPage({
             </a>
           </div>
 
-          <div className="rounded-2xl border border-sage-300 bg-sage-100 p-5">
+          <div className="rounded-2xl border border-ink-900/10 bg-white p-5 shadow-card">
             <h2 className="flex items-center gap-2 font-display text-base font-bold text-teal-900">
               <Handshake className="h-4 w-4" aria-hidden="true" />
               Can&apos;t visit yet?

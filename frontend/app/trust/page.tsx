@@ -76,7 +76,7 @@ export default function TrustPage() {
           { value: "Fresh only", label: "Availability must be reconfirmed inside the freshness window." },
           { value: "Evidence-led", label: "Each Property Passport check has a status, date and evidence trail." },
         ].map((item) => (
-          <div key={item.value} className="rounded-2xl border border-teal-200 bg-teal-50 p-5">
+          <div key={item.value} className="rounded-2xl border border-ink-900/10 bg-white p-5 shadow-card">
             <p className="font-display text-lg font-bold text-teal-900">{item.value}</p>
             <p className="mt-1 text-sm leading-6 text-teal-900/75">{item.label}</p>
           </div>

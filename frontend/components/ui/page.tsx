@@ -78,28 +78,23 @@ export function StatCard({
   icon?: ReactNode;
   tone?: "ivory" | "teal" | "sand" | "sage";
 }) {
+  const chip =
+    tone === "sand" || tone === "sage"
+      ? "bg-sage-100 text-teal-800"
+      : tone === "teal"
+        ? "bg-teal-50 text-teal-700"
+        : "bg-ivory-100 text-teal-700";
+
   return (
-    <div
-      className={cn(
-        "neu-card rounded-2xl border p-4 sm:p-5",
-        tone === "ivory" && "border-ink-900/10 bg-white",
-        tone === "teal" && "border-teal-800 bg-teal-800 text-ivory-50",
-        tone === "sand" && "border-sand-300 bg-sand-100",
-        tone === "sage" && "border-sage-300 bg-sage-100",
-      )}
-    >
+    <div className="neu-card rounded-2xl border border-ink-900/10 bg-white p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className={cn("text-xs font-semibold uppercase tracking-wide", tone === "teal" ? "text-teal-100" : "text-ink-500")}>
-          {label}
-        </p>
-        {icon ? <span className={tone === "teal" ? "text-teal-200" : "text-teal-600"}>{icon}</span> : null}
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">{label}</p>
+        {icon ? (
+          <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", chip)}>{icon}</span>
+        ) : null}
       </div>
-      <p className={cn("mt-2 font-display text-2xl font-bold tracking-tight", tone === "teal" ? "text-white" : "text-ink-900")}>
-        {value}
-      </p>
-      {hint ? (
-        <p className={cn("mt-1 text-xs leading-5", tone === "teal" ? "text-teal-100/80" : "text-ink-400")}>{hint}</p>
-      ) : null}
+      <p className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900">{value}</p>
+      {hint ? <p className="mt-1 text-xs font-medium leading-5 text-ink-400">{hint}</p> : null}
     </div>
   );
 }

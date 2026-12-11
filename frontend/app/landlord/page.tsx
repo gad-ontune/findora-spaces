@@ -107,7 +107,7 @@ export default async function LandlordPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-3xl border border-sage-300 bg-sage-100 p-6">
+          <div className="rounded-3xl border border-ink-900/10 bg-white p-6 shadow-card">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-teal-900">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               What we ask of every listing
