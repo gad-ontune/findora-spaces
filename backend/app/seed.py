@@ -599,7 +599,7 @@ def generate_image(path: Path, scene: str, palette_index: int) -> None:
 
 PROPERTIES = [
     {
-        "key": "bedsitter-kariobangi", "title": "Bright bedsitter near Kehancha town centre",
+        "key": "bedsitter-kariobangi", "town": "Nairobi", "title": "Bright bedsitter near Kehancha town centre",
         "category": "residential", "property_type": "bedsitter", "neighbourhood": "kariobangi",
         "landmark": "Kehancha Market", "address": "Off Kehancha–Migori Road, Kariobangi",
         "offset": (0.0040, -0.0040), "rent": 5500, "deposit": 5500, "bedrooms": 1,
@@ -610,7 +610,7 @@ PROPERTIES = [
         "owner": "landlord",
     },
     {
-        "key": "two-bed-amani", "title": "Two-bedroom apartment with balcony near Kehancha Hospital",
+        "key": "two-bed-amani", "town": "Nairobi", "title": "Two-bedroom apartment with balcony near Kehancha Hospital",
         "category": "residential", "property_type": "two_bedroom", "neighbourhood": "amani",
         "landmark": "Kehancha Sub-County Hospital", "address": "Amani Estate, off Hospital Road",
         "offset": (0.0030, 0.0040), "rent": 15000, "deposit": 15000, "bedrooms": 2,
@@ -621,7 +621,7 @@ PROPERTIES = [
         "owner": "landlord", "floor": 1,
     },
     {
-        "key": "single-room-sokoni", "title": "Affordable single room in Sokoni",
+        "key": "single-room-sokoni", "town": "Kisumu", "title": "Affordable single room in Sokoni",
         "category": "residential", "property_type": "single_room", "neighbourhood": "sokoni",
         "landmark": "Kehancha Market", "address": "Sokoni, near the market",
         "offset": (-0.0025, 0.0015), "rent": 3200, "deposit": 3200, "bedrooms": 1,
@@ -632,7 +632,7 @@ PROPERTIES = [
         "owner": "landlord",
     },
     {
-        "key": "three-bed-migori-road", "title": "Three-bedroom family house on Migori Road",
+        "key": "three-bed-migori-road", "town": "Nakuru", "title": "Three-bedroom family house on Migori Road",
         "category": "residential", "property_type": "three_bedroom", "neighbourhood": "migori-road",
         "landmark": "Kehancha Bus Stage", "address": "Migori Road, opposite a small shopping centre",
         "offset": (0.0060, 0.0100), "rent": 28000, "deposit": 28000, "bedrooms": 3,
@@ -643,7 +643,7 @@ PROPERTIES = [
         "owner": "landlord2", "manager": True,
     },
     {
-        "key": "one-bed-town-centre", "title": "Furnished one-bedroom near Kuria East offices",
+        "key": "one-bed-town-centre", "town": "Eldoret", "title": "Furnished one-bedroom near Kuria East offices",
         "category": "residential", "property_type": "one_bedroom", "neighbourhood": "kehancha-town-centre",
         "landmark": "Kuria East Sub-County Offices", "address": "Town centre, off the main street",
         "offset": (-0.0010, -0.0020), "rent": 12000, "deposit": 12000, "bedrooms": 1,
@@ -654,7 +654,7 @@ PROPERTIES = [
         "owner": "landlord", "floor": 2,
     },
     {
-        "key": "studio-amani", "title": "Quiet studio apartment in Amani",
+        "key": "studio-amani", "town": "Kisumu", "title": "Quiet studio apartment in Amani",
         "category": "residential", "property_type": "studio_apartment", "neighbourhood": "amani",
         "landmark": "Kehancha Sub-County Hospital", "address": "Amani, second street off Hospital Road",
         "offset": (0.0036, 0.0052), "rent": 8500, "deposit": 8500, "bedrooms": 1,
@@ -665,7 +665,7 @@ PROPERTIES = [
         "owner": "landlord", "floor": 1,
     },
     {
-        "key": "shared-nyametaburo", "title": "Shared accommodation for students in Nyametaburo",
+        "key": "shared-nyametaburo", "town": "Mombasa", "title": "Shared accommodation for students in Nyametaburo",
         "category": "residential", "property_type": "shared_accommodation", "neighbourhood": "nyametaburo",
         "landmark": "Kehancha Secondary School", "address": "Nyametaburo, near the secondary school",
         "offset": (-0.0060, 0.0060), "rent": 4000, "deposit": 4000, "bedrooms": 1,
@@ -676,7 +676,7 @@ PROPERTIES = [
         "owner": "landlord2",
     },
     {
-        "key": "maisonette-matongo", "title": "Modern maisonette in Matongo",
+        "key": "maisonette-matongo", "town": "Nairobi", "title": "Modern maisonette in Matongo",
         "category": "residential", "property_type": "maisonette", "neighbourhood": "matongo",
         "landmark": "Kehancha Catholic Church", "address": "Matongo, off the Kisii road",
         "offset": (0.0120, -0.0110), "rent": 45000, "deposit": 45000, "bedrooms": 4,
@@ -687,7 +687,7 @@ PROPERTIES = [
         "owner": "landlord", "min_lease": 12,
     },
     {
-        "key": "bungalow-kisii-road", "title": "Bungalow with a large compound on Kisii Road",
+        "key": "bungalow-kisii-road", "town": "Nakuru", "title": "Bungalow with a large compound on Kisii Road",
         "category": "residential", "property_type": "bungalow", "neighbourhood": "kisii-road",
         "landmark": "Kehancha Primary School", "address": "Kisii Road, after the primary school",
         "offset": (-0.0100, -0.0140), "rent": 35000, "deposit": 35000, "bedrooms": 3,
@@ -698,7 +698,7 @@ PROPERTIES = [
         "owner": "landlord2",
     },
     {
-        "key": "apartment-nyakweri", "title": "Budget two-bedroom apartment in Nyakweri",
+        "key": "apartment-nyakweri", "town": "Mombasa", "title": "Budget two-bedroom apartment in Nyakweri",
         "category": "residential", "property_type": "apartment", "neighbourhood": "nyakweri",
         "landmark": "Kehancha Bus Stage", "address": "Nyakweri, off the eastern bypass",
         "offset": (-0.0080, 0.0130), "rent": 11000, "deposit": 11000, "bedrooms": 2,
@@ -709,7 +709,7 @@ PROPERTIES = [
         "owner": "landlord2", "floor": 1,
     },
     {
-        "key": "shop-market-road", "title": "Retail shop with frontage on Kehancha market road",
+        "key": "shop-market-road", "town": "Nairobi", "title": "Retail shop with frontage on Kehancha market road",
         "category": "commercial", "property_type": "shop", "neighbourhood": "kehancha-town-centre",
         "landmark": "Kehancha Market", "address": "Market road, ground floor",
         "offset": (0.0008, -0.0005), "rent": 18000, "deposit": 36000, "floor_area": 28,
@@ -721,7 +721,7 @@ PROPERTIES = [
         "owner": "landlord2",
     },
     {
-        "key": "office-town-centre", "title": "First-floor office suite near Kehancha town centre",
+        "key": "office-town-centre", "town": "Nairobi", "title": "First-floor office suite near Kehancha town centre",
         "category": "commercial", "property_type": "office", "neighbourhood": "kehancha-town-centre",
         "landmark": "Kuria East Sub-County Offices", "address": "Town centre, above a retail row",
         "offset": (-0.0018, 0.0008), "rent": 25000, "deposit": 50000, "floor_area": 60,
@@ -733,7 +733,7 @@ PROPERTIES = [
         "owner": "landlord2",
     },
     {
-        "key": "restaurant-migori-road", "title": "Restaurant space with kitchen on Migori Road",
+        "key": "restaurant-migori-road", "town": "Mombasa", "title": "Restaurant space with kitchen on Migori Road",
         "category": "commercial", "property_type": "restaurant", "neighbourhood": "migori-road",
         "landmark": "Kehancha Bus Stage", "address": "Migori Road, near the bus stage",
         "offset": (0.0050, 0.0090), "rent": 32000, "deposit": 64000, "floor_area": 85,
@@ -745,7 +745,7 @@ PROPERTIES = [
         "owner": "landlord",
     },
     {
-        "key": "salon-sokoni", "title": "Salon or barbershop unit in Sokoni",
+        "key": "salon-sokoni", "town": "Kisumu", "title": "Salon or barbershop unit in Sokoni",
         "category": "commercial", "property_type": "salon_barbershop", "neighbourhood": "sokoni",
         "landmark": "Kehancha Market", "address": "Sokoni, market-side row",
         "offset": (-0.0028, 0.0018), "rent": 9500, "deposit": 19000, "floor_area": 18,
@@ -757,7 +757,7 @@ PROPERTIES = [
         "owner": "landlord2",
     },
     {
-        "key": "warehouse-kisii-road", "title": "Warehouse with loading yard on Kisii Road",
+        "key": "warehouse-kisii-road", "town": "Nakuru", "title": "Warehouse with loading yard on Kisii Road",
         "category": "commercial", "property_type": "warehouse", "neighbourhood": "kisii-road",
         "landmark": "Kehancha Primary School", "address": "Kisii Road, after the junction",
         "offset": (-0.0090, -0.0130), "rent": 65000, "deposit": 130000, "floor_area": 220,
@@ -769,7 +769,7 @@ PROPERTIES = [
         "owner": "landlord2",
     },
     {
-        "key": "workshop-bus-stage", "title": "Workshop unit near Kehancha bus stage",
+        "key": "workshop-bus-stage", "town": "Eldoret", "title": "Workshop unit near Kehancha bus stage",
         "category": "commercial", "property_type": "workshop", "neighbourhood": "migori-road",
         "landmark": "Kehancha Bus Stage", "address": "Migori Road service lane",
         "offset": (0.0045, 0.0085), "rent": 22000, "deposit": 44000, "floor_area": 70,
@@ -781,7 +781,43 @@ PROPERTIES = [
         "owner": "landlord",
     },
     {
-        "key": "pending-two-bed-kariobangi", "title": "Newly built two-bedroom in Kariobangi",
+        "key": "sale-shop-market", "town": "Kisumu", "title": "Market-front shop with stock and fittings for sale",
+        "category": "commercial", "property_type": "shop", "neighbourhood": "kehancha-town-centre",
+        "landmark": "Kehancha Market", "address": "Market frontage, Sokoni",
+        "offset": (0.0005, -0.0008), "rent": 850000, "deposit": 0, "floor_area": 32,
+        "frontage": 7, "amenities": ["shop-frontage", "three-phase-power", "security-lights", "cctv", "near-market", "water-tank"],
+        "uses": ["general-retail", "electronics", "mobile-money", "boutique"],
+        "verified": 5, "listing_type": "sale", "featured": True, "fresh": 1, "views": 198, "contacts": 16,
+        "inventory_details": "The sale includes the 32 m² shop, the metal roller shutter, shelving, a display counter, a glass display fridge and the current retail stock (mostly electronics accessories and mobile-money supplies) valued at about KES 280,000. The shop is sold as a going concern with its fittings; the business name and supplier contacts can be transferred by agreement. Stock will be counted and agreed on handover day.",
+        "description": "A busy market-front shop being sold as a going concern. The 7-metre frontage faces the main market approach, with a roller shutter, three-phase power, CCTV and a small storage loft. The asking price covers the premises, fittings and the stock listed in the inventory. Buyers should verify the lease or title position, stock count and any licences before paying.",
+        "owner": "landlord2",
+    },
+    {
+        "key": "sale-apartment-block", "town": "Nairobi", "title": "Eight-unit apartment block with rental income for sale",
+        "category": "residential", "property_type": "apartment_block", "neighbourhood": "kariobangi",
+        "landmark": "Kehancha Market", "address": "Kariobangi, off the Migori road",
+        "offset": (0.0052, -0.0055), "rent": 12500000, "deposit": 0, "bedrooms": 8,
+        "bathrooms": 8, "furnishing": "unfurnished", "parking": 6,
+        "amenities": ["parking", "water-tank", "gated-compound", "cctv", "security-guard", "borehole-water", "paved-access"],
+        "verified": 4, "listing_type": "sale", "featured": True, "fresh": 2, "views": 241, "contacts": 19,
+        "inventory_details": "The sale is for the entire eight-unit apartment block on approximately 0.25 acres. It includes all eight two-bedroom units, the shared water tank and pump, the gate and perimeter wall, six parking bays and the caretaker's store. Seven units are currently let at a combined advertised rent of KES 98,000 per month; one unit is vacant. Fixtures, fittings and the current tenancy schedule are included. Land title and survey documents are available for verification at a meeting.",
+        "description": "A whole apartment block offered for sale as an income-generating property. The block has eight two-bedroom units, a gated compound, borehole water, a shared tank and six parking bays. Seven units are currently occupied, giving the buyer an immediate rental stream. The asking price is for the entire property and includes the common-area fittings; verify the title, tenancy records and any outstanding rates before paying.",
+        "owner": "landlord", "floor": 2,
+    },
+    {
+        "key": "sale-commercial-building", "town": "Mombasa", "title": "Two-storey commercial building in the town centre for sale",
+        "category": "commercial", "property_type": "commercial_building", "neighbourhood": "kehancha-town-centre",
+        "landmark": "Kuria East Sub-County Offices", "address": "Town centre, main street",
+        "offset": (-0.0012, 0.0012), "rent": 6800000, "deposit": 0, "floor_area": 180,
+        "frontage": 12, "amenities": ["shop-frontage", "three-phase-power", "security-lights", "cctv", "water-tank", "parking", "paved-access"],
+        "uses": ["general-retail", "office", "restaurant-cafe", "mobile-money"],
+        "verified": 3, "listing_type": "sale", "fresh": 3, "views": 176, "contacts": 11,
+        "inventory_details": "The sale covers the entire two-storey building: four ground-floor shop units, two first-floor office suites, a shared staircase, a water tank and pump, and two rear parking spaces. All four shops and one office are currently let. The building, fixtures, roller shutters and the existing tenancy agreements are included in the asking price. Buyers should confirm the title, approved plans and rates position.",
+        "description": "A two-storey commercial building in the town centre, offered as a whole. The ground floor has four shop units with main-street frontage and the first floor has two office suites. The building has three-phase power, a water tank, CCTV and rear parking. It is currently producing rental income and is sold with its fixtures and tenancy agreements. Confirm title and approved plans before paying.",
+        "owner": "landlord2",
+    },
+    {
+        "key": "pending-two-bed-kariobangi", "town": "Nairobi", "title": "Newly built two-bedroom in Kariobangi",
         "category": "residential", "property_type": "two_bedroom", "neighbourhood": "kariobangi",
         "landmark": "Kehancha Market", "address": "Kariobangi, new block",
         "offset": (0.0045, -0.0048), "rent": 13500, "deposit": 13500, "bedrooms": 2,
@@ -792,7 +828,7 @@ PROPERTIES = [
         "owner": "landlord",
     },
     {
-        "key": "pending-shop-market", "title": "Shop opposite Kehancha market",
+        "key": "pending-shop-market", "town": "Nairobi", "title": "Shop opposite Kehancha market",
         "category": "commercial", "property_type": "shop", "neighbourhood": "sokoni",
         "landmark": "Kehancha Market", "address": "Market frontage, Sokoni",
         "offset": (-0.0020, 0.0010), "rent": 16500, "deposit": 33000, "floor_area": 24,
@@ -804,7 +840,7 @@ PROPERTIES = [
         "owner": "landlord2",
     },
     {
-        "key": "rejected-bedsitter", "title": "Cheap bedsitter behind town",
+        "key": "rejected-bedsitter", "town": "Kisumu", "title": "Cheap bedsitter behind town",
         "category": "residential", "property_type": "bedsitter", "neighbourhood": "nyakweri",
         "landmark": "Kehancha Bus Stage", "address": "Nyakweri back lane",
         "offset": (-0.0075, 0.0120), "rent": 2500, "deposit": 2500, "bedrooms": 1,
@@ -815,7 +851,7 @@ PROPERTIES = [
         "owner": "landlord2", "rejection": "Authority to advertise could not be confirmed and the submitted photos did not match the described unit.",
     },
     {
-        "key": "suspended-office", "title": "Commercial office block in town centre",
+        "key": "suspended-office", "town": "Nairobi", "title": "Commercial office block in town centre",
         "category": "commercial", "property_type": "office", "neighbourhood": "kehancha-town-centre",
         "landmark": "Kehancha Shopping Centre", "address": "Town centre, commercial block",
         "offset": (-0.0015, 0.0005), "rent": 40000, "deposit": 80000, "floor_area": 95,
@@ -826,7 +862,7 @@ PROPERTIES = [
         "owner": "landlord2", "suspension": "Listing suspended pending re-verification of authority after a user report.",
     },
     {
-        "key": "stale-three-bed", "title": "Three-bedroom house on Nyabohanse Road",
+        "key": "stale-three-bed", "town": "Nakuru", "title": "Three-bedroom house on Nyabohanse Road",
         "category": "residential", "property_type": "three_bedroom", "neighbourhood": "nyabohanse-road",
         "landmark": "Kuria East Sub-County Offices", "address": "Nyabohanse Road, residential lane",
         "offset": (-0.0140, -0.0090), "rent": 24000, "deposit": 24000, "bedrooms": 3,
@@ -837,7 +873,7 @@ PROPERTIES = [
         "owner": "landlord2",
     },
     {
-        "key": "occupied-one-bed", "title": "One-bedroom apartment in Amani",
+        "key": "occupied-one-bed", "town": "Eldoret", "title": "One-bedroom apartment in Amani",
         "category": "residential", "property_type": "one_bedroom", "neighbourhood": "amani",
         "landmark": "Kehancha Sub-County Hospital", "address": "Amani, second avenue",
         "offset": (0.0032, 0.0046), "rent": 10500, "deposit": 10500, "bedrooms": 1,
@@ -849,7 +885,7 @@ PROPERTIES = [
         "owner": "landlord",
     },
     {
-        "key": "unconfirmed-shop", "title": "Shop unit in Nyakweri",
+        "key": "unconfirmed-shop", "town": "Mombasa", "title": "Shop unit in Nyakweri",
         "category": "commercial", "property_type": "shop", "neighbourhood": "nyakweri",
         "landmark": "Kehancha Bus Stage", "address": "Nyakweri, roadside block",
         "offset": (-0.0070, 0.0125), "rent": 12000, "deposit": 24000, "floor_area": 20,
@@ -910,8 +946,8 @@ def _create_locations(db: Session) -> dict:
                     longitude=Decimal(str(lng)),
                     geom=point_wkt(lat, lng),
                     description=(
-                        "Initial nationwide coverage point. Findora's launch market is Kehancha, "
-                        "Migori County; more towns are added as operations expand."
+                        "Nationwide coverage point. Findora adds neighbourhoods, landmarks and "
+                        "local partners as operations expand across Kenya."
                     ),
                 )
                 db.add(town)
@@ -921,7 +957,7 @@ def _create_locations(db: Session) -> dict:
     migori = counties["044"]
     kuria_east = next(s for s in migori.sub_counties if s.name == "Kuria East")
     extra_towns = [
-        ("Kehancha", -1.2466, 34.6181, "Kuria East", "Launch market: a busy commercial and residential town in Kuria East, Migori County."),
+        ("Kehancha", -1.2466, 34.6181, "Kuria East", "Busy commercial and residential town in Kuria East, Migori County."),
         ("Rongo", -0.8653, 34.5973, "Rongo", "Agricultural and trading town in Migori County."),
         ("Awendo", -1.0333, 34.5333, "Awendo", "Sugar-belt town in Migori County."),
     ]
@@ -942,6 +978,25 @@ def _create_locations(db: Session) -> dict:
     towns["044-Migori"] = towns["044"]
 
     kehancha = towns["kehancha-Kehancha"]
+
+    # A central neighbourhood for every town so demo listings can live in any
+    # Kenyan town without being tied to one launch market.
+    town_centres: dict = {}
+    for town in {town.id: town for town in towns.values()}.values():
+        if town.id == kehancha.id:
+            continue
+        hood = Neighbourhood(
+            town_id=town.id,
+            name=f"{town.name} Central",
+            slug=f"{town.slug}-central",
+            latitude=town.latitude,
+            longitude=town.longitude,
+            geom=point_wkt(float(town.latitude), float(town.longitude)),
+            description=f"Central commercial and residential area of {town.name}.",
+        )
+        db.add(hood)
+        town_centres[town.id] = hood
+    db.flush()
     for name, slug, lat, lng, description in KEHANCHA_NEIGHBOURHOODS:
         db.add(
             Neighbourhood(
@@ -959,6 +1014,7 @@ def _create_locations(db: Session) -> dict:
         n.slug: n
         for n in db.execute(select(Neighbourhood).where(Neighbourhood.town_id == kehancha.id)).scalars().all()
     }
+    town_centres[kehancha.id] = neighbourhoods["kehancha-town-centre"]
     db.add(
         Locality(
             town_id=kehancha.id,
@@ -996,6 +1052,7 @@ def _create_locations(db: Session) -> dict:
         "towns": towns,
         "kehancha": kehancha,
         "neighbourhoods": neighbourhoods,
+        "town_centres": town_centres,
         "landmarks": landmarks,
     }
 
@@ -1004,12 +1061,12 @@ def _create_users(db: Session) -> dict[str, User]:
     roles = {r.code: r for r in db.execute(select(Role)).scalars().all()}
     specs = [
         ("admin@findora.co.ke", "Amina Odhiambo", "+254700000001", ["super_admin"], "Platform administrator"),
-        ("landlord@findora.co.ke", "Josephine Atieno", "+254700000002", ["landlord", "property_seeker"], "Landlord with residential and commercial listings in Kehancha"),
-        ("landlord2@findora.co.ke", "Samuel Ouma", "+254700000003", ["landlord"], "Landlord and shop owner in Migori County"),
+        ("landlord@findora.co.ke", "Josephine Atieno", "+254700000002", ["landlord", "property_seeker"], "Landlord with residential and commercial listings across Kenya"),
+        ("landlord2@findora.co.ke", "Samuel Ouma", "+254700000003", ["landlord"], "Landlord and shop owner"),
         ("manager@findora.co.ke", "Peter Mwangi", "+254700000004", ["property_manager", "property_seeker"], "Property manager acting for authorised owners"),
-        ("seeker@findora.co.ke", "Faith Wanjiku", "+254700000005", ["property_seeker"], "Seeker looking for a family home in Kehancha"),
-        ("partner@findora.co.ke", "David Otieno", "+254700000006", ["finding_partner"], "Vetted local property-finding partner for Kehancha"),
-        ("data@findora.co.ke", "Grace Nyambura", "+254700000007", ["data_partner"], "Local data collection partner for Kuria East"),
+        ("seeker@findora.co.ke", "Faith Wanjiku", "+254700000005", ["property_seeker"], "Seeker looking for a family home in Kenya"),
+        ("partner@findora.co.ke", "David Otieno", "+254700000006", ["finding_partner"], "Vetted local property-finding partner"),
+        ("data@findora.co.ke", "Grace Nyambura", "+254700000007", ["data_partner"], "Local data collection partner"),
         ("support@findora.co.ke", "Hassan Ali", "+254700000008", ["support_officer"], "Assisted search support officer"),
         ("verifier@findora.co.ke", "Mercy Chebet", "+254700000009", ["verification_officer"], "Verification officer for ownership and inspection checks"),
         ("moderator@findora.co.ke", "Brian Kimani", "+254700000010", ["moderator"], "Listing moderator"),
@@ -1118,20 +1175,45 @@ def _create_property(
     now = datetime.now(UTC)
     is_approved = status == PropertyStatus.APPROVED.value
     is_public = is_approved and availability == AvailabilityStatus.AVAILABLE.value and fresh_days <= 14
-    town = locations["kehancha"]
-    neighbourhood = locations["neighbourhoods"][data["neighbourhood"]]
-    landmark = locations["landmarks"].get(data["landmark"])
+    town_override = data.get("town")
+    if town_override:
+        town = next(t for t in locations["towns"].values() if t.name == town_override)
+        neighbourhood = locations["town_centres"][town.id]
+        landmark = None
+    else:
+        town = locations["kehancha"]
+        neighbourhood = locations["neighbourhoods"][data["neighbourhood"]]
+        landmark = locations["landmarks"].get(data["landmark"])
     lat = float(neighbourhood.latitude) + data["offset"][0]
     lng = float(neighbourhood.longitude) + data["offset"][1]
     public_lat = round(lat + 0.0018, 6)
     public_lng = round(lng - 0.0012, 6)
 
+    def _localise(value: str) -> str:
+        return value.replace("Kehancha", town.name)
+
+    title = _localise(data["title"])
+    description = _localise(data["description"])
+    address = f"{neighbourhood.name}, {town.name}" if town_override else data["address"]
+    if landmark:
+        directions = (
+            f"From {data['landmark']}, follow the main access road and turn towards "
+            f"{neighbourhood.name}. Exact directions are shared after a viewing is confirmed."
+        )
+    else:
+        directions = (
+            f"From {town.name} town centre, follow the main access road towards {neighbourhood.name}. "
+            "Exact directions are shared after a viewing is confirmed."
+        )
+
     prop = Property(
         reference=f"FND-{len(db.execute(select(Property)).scalars().all()) + 1001:04d}",
-        title=data["title"],
-        description=data["description"],
+        title=title,
+        description=description,
         category=data["category"],
         property_type=data["property_type"],
+        listing_type=data.get("listing_type", "rent"),
+        inventory_details=data.get("inventory_details"),
         status=status,
         availability_status=availability,
         owner_id=owner.id,
@@ -1160,13 +1242,13 @@ def _create_property(
         town_id=town.id,
         neighbourhood_id=neighbourhood.id,
         landmark_id=landmark.id if landmark else None,
-        address_line=data["address"],
+        address_line=address,
         latitude_private=Decimal(str(round(lat, 6))),
         longitude_private=Decimal(str(round(lng, 6))),
         latitude_public=Decimal(str(public_lat)),
         longitude_public=Decimal(str(public_lng)),
         precision="approx_200m",
-        directions=f"From {data['landmark']}, follow the main access road and turn towards {neighbourhood.name}. Exact directions are shared after a viewing is confirmed.",
+        directions=directions,
         geom_private=point_wkt(lat, lng),
         geom_public=point_wkt(public_lat, public_lng),
     )
@@ -1446,7 +1528,7 @@ def _create_seeker_data(db: Session, users: dict[str, User], props: dict[str, Pr
         PropertyComparison(
             user_id=seeker.id,
             property_ids=json.dumps([str(props["two-bed-amani"].id), str(props["three-bed-migori-road"].id)]),
-            name="Family homes in Kehancha",
+            name="Family homes across Kenya",
         )
     )
     db.add(
@@ -1454,7 +1536,7 @@ def _create_seeker_data(db: Session, users: dict[str, User], props: dict[str, Pr
             user_id=seeker.id,
             name="Two-bedroom homes under KES 16,000",
             category="residential",
-            filters=json.dumps({"town": "kehancha-044", "bedrooms_min": 2, "max_rent": 16000}),
+            filters=json.dumps({"town": "nairobi-047", "bedrooms_min": 2, "max_rent": 16000}),
             notify=True,
         )
     )
