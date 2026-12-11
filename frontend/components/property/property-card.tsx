@@ -132,29 +132,31 @@ export function PropertyCard({
         </div>
 
         {property.listing_type === "sale" && property.inventory_details ? (
-          <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-sage-100 px-3 py-2 text-xs leading-5 text-teal-900">
-            <PackageOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" aria-hidden="true" />
-            <span className="line-clamp-2">{property.inventory_details}</span>
-          </p>
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-ink-900/10 bg-white px-3 py-2">
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-teal-900 text-ivory-50">
+              <PackageOpen className="h-3 w-3" aria-hidden="true" />
+            </span>
+            <span className="line-clamp-2 text-xs leading-5 text-ink-600">{property.inventory_details}</span>
+          </div>
         ) : null}
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink-900/10 pt-3">
           <span
             className={cn(
-              "inline-flex items-center gap-1 text-sm font-semibold",
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
               property.availability_status === "available" && property.is_fresh
-                ? "text-teal-700"
-                : "text-ink-600",
+                ? "bg-teal-900 text-ivory-50"
+                : "border border-ink-900/10 bg-white text-ink-600",
             )}
           >
-            <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+            <CalendarCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
             {property.listing_type === "sale"
               ? property.is_fresh
                 ? "Available to buy"
                 : "Sale availability needs reconfirmation"
               : availabilityLabel(property.availability_status, property.is_fresh)}
           </span>
-          <span className="text-sm font-medium text-ink-500">
+          <span className="text-xs font-semibold text-ink-500">
             {property.verification.verified_count}/{property.verification.checks.length || 8} checks
           </span>
         </div>

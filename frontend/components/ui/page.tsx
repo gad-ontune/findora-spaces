@@ -78,19 +78,21 @@ export function StatCard({
   icon?: ReactNode;
   tone?: "ivory" | "teal" | "sand" | "sage";
 }) {
-  const chip =
-    tone === "sand" || tone === "sage"
-      ? "bg-sage-100 text-teal-800"
-      : tone === "teal"
-        ? "bg-teal-50 text-teal-700"
-        : "bg-ivory-100 text-teal-700";
+  const chipTone =
+    tone === "sand"
+      ? "text-sand-300"
+      : tone === "sage"
+        ? "text-sage-300"
+        : "text-teal-200";
 
   return (
     <div className="neu-card rounded-2xl border border-ink-900/10 bg-white p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">{label}</p>
         {icon ? (
-          <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", chip)}>{icon}</span>
+          <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg bg-teal-900", chipTone)}>
+            {icon}
+          </span>
         ) : null}
       </div>
       <p className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900">{value}</p>
