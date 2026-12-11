@@ -18,7 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { Select } from "@/components/ui/form";
+import { FilterSelect } from "@/components/ui/filter-select";
 import { PageHeader } from "@/components/ui/page";
 import { api } from "@/lib/api";
 import type { ConfigPayload, PropertySearchResponse } from "@/lib/types";
@@ -67,6 +67,7 @@ export function PropertiesExplorer({
           id: property.id,
           title: property.title,
           rent: property.rent_amount,
+          listing_type: property.listing_type,
           latitude: property.location.latitude as number,
           longitude: property.location.longitude as number,
           href: `/properties/${property.id}`,
@@ -76,12 +77,17 @@ export function PropertiesExplorer({
   );
 
   const activeCategory = filters.category;
+  const intent = filters.listing_type === "sale" ? "for sale" : filters.listing_type === "rent" ? "for rent" : "for rent or sale";
   const heading =
     activeCategory === "residential"
-      ? "Homes for rent"
+      ? `Homes ${intent}`
       : activeCategory === "commercial"
-        ? "Business premises for rent"
-        : "Spaces for rent";
+        ? `Business premises ${intent}`
+        : `Spaces ${intent}`;
+  const sortOptions = (config?.filters.sort_options ?? []).map((option) => ({
+    value: option.value,
+    label: option.label,
+  }));
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -120,18 +126,15 @@ export function PropertiesExplorer({
                 Map
               </button>
             </div>
-            <Select
-              aria-label="Sort results"
-              value={filters.sort}
-              onChange={(event) => update({ ...filters, sort: event.target.value })}
-              className="hidden w-auto min-w-40 lg:block"
-            >
-              {(config?.filters.sort_options ?? []).map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
+            <div className="hidden w-44 lg:block">
+              <FilterSelect
+                label="Sort results"
+                value={filters.sort}
+                onChange={(next) => update({ ...filters, sort: next })}
+                options={sortOptions}
+                size="md"
+              />
+            </div>
           </div>
         }
       />
@@ -163,20 +166,6 @@ export function PropertiesExplorer({
                   {formatNumber(data.facets.rent_min)}–{formatNumber(data.facets.rent_max ?? 0)} KES
                 </Badge>
               ) : null}
-            </div>
-            <div className="flex items-center gap-2 lg:hidden">
-              <Select
-                aria-label="Sort results"
-                value={filters.sort}
-                onChange={(event) => update({ ...filters, sort: event.target.value })}
-                className="w-auto min-w-40"
-              >
-                {(config?.filters.sort_options ?? []).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
             </div>
           </div>
 

@@ -12,7 +12,16 @@ import { api, errorMessage, validationDetails } from "@/lib/api";
 
 type Mode = "enquiry" | "viewing" | "report" | null;
 
-export function ContactActions({ propertyId, propertyTitle }: { propertyId: string; propertyTitle: string }) {
+export function ContactActions({
+  propertyId,
+  propertyTitle,
+  listingType = "rent",
+}: {
+  propertyId: string;
+  propertyTitle: string;
+  listingType?: "rent" | "sale";
+}) {
+  const isForSale = listingType === "sale";
   const { user } = useAuth();
   const { toast } = useToast();
   const [mode, setMode] = useState<Mode>(null);
@@ -24,7 +33,9 @@ export function ContactActions({ propertyId, propertyTitle }: { propertyId: stri
     name: user?.name ?? "",
     phone: user?.phone ?? "",
     email: user?.email ?? "",
-    message: "Hello, I would like to confirm whether this space is still available and arrange a viewing.",
+    message: isForSale
+      ? "Hello, I would like to confirm the sale details, what is included in the price, and arrange a viewing."
+      : "Hello, I would like to confirm whether this space is still available and arrange a viewing.",
     enquiry_type: "availability",
   });
   const [viewing, setViewing] = useState({
@@ -132,7 +143,7 @@ export function ContactActions({ propertyId, propertyTitle }: { propertyId: stri
         </Button>
         <Button variant="secondary" onClick={() => open("viewing")}>
           <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
-          Request a viewing
+          {isForSale ? "Arrange a sale viewing" : "Request a viewing"}
         </Button>
         <button
           type="button"
@@ -222,7 +233,7 @@ export function ContactActions({ propertyId, propertyTitle }: { propertyId: stri
             <FormErrors errors={errors} />
             <InlineNote>
               Your phone number is shared only with the authorised property team so they can respond. Do not send
-              money before viewing and confirming the property.
+              money before viewing and confirming the property{isForSale ? ", its title or lease position and what is included in the sale" : ""}.
             </InlineNote>
           </form>
         )}
@@ -307,8 +318,8 @@ export function ContactActions({ propertyId, propertyTitle }: { propertyId: stri
             </Field>
             <FormErrors errors={errors} />
             <InlineNote tone="warning">
-              Never pay a deposit before viewing the property and confirming that the person you are dealing with is
-              authorised to let it.
+              Never pay a deposit or sale price before viewing the property and confirming that the person you are
+              dealing with is authorised to {isForSale ? "sell" : "let"} it.
             </InlineNote>
           </form>
         )}

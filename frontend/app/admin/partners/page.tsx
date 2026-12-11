@@ -258,7 +258,7 @@ export default function AdminPartnersPage() {
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 className="min-h-24"
-                placeholder="e.g. Approved after confirming coverage of Kehancha and Migori town."
+                placeholder="e.g. Approved after confirming coverage of the requested town and nearby areas."
               />
             </Field>
 

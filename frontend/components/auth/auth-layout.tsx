@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import { CheckCircle2, MapPin, ShieldCheck } from "lucide-react";
 
 import { Logo } from "@/components/brand";
+import { serverFetch } from "@/lib/server-api";
+import type { ConfigPayload } from "@/lib/types";
 
-export function AuthLayout({
+export async function AuthLayout({
   eyebrow,
   title,
   description,
@@ -17,6 +19,9 @@ export function AuthLayout({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const config = await serverFetch<ConfigPayload>("/config", { revalidate: 120 });
+  const market = config?.brand.launch_market ?? "Kenya";
+
   return (
     <div className="container-page py-10 sm:py-14">
       <div className="mx-auto grid max-w-5xl overflow-hidden rounded-3xl border border-ink-900/10 bg-white shadow-lift lg:grid-cols-[0.9fr_1.1fr]">
@@ -50,7 +55,7 @@ export function AuthLayout({
           <div className="relative mt-10 space-y-2 text-xs text-teal-100/70">
             <p className="flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              Launching in Kehancha, Migori County
+              Live in {market}
             </p>
             <p className="flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />

@@ -212,8 +212,8 @@ for module in (notifications, payments, public, subscriptions, support, admin):
 def root():
     return {
         "name": settings.app_name,
-        "tagline": "Find a space yourself, or let us help you find the right one.",
-        "launch_market": "Kehancha, Migori County",
+        "tagline": "Rent it, buy it, or let us help you find the right one.",
+        "launch_market": "Derived from live listings — see /api/v1/public/config",
         "api": api,
         "docs": "/docs" if not settings.is_production else None,
         "health": "/health",

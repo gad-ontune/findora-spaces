@@ -27,7 +27,7 @@ import { useAuth } from "@/components/providers";
 import { Skeleton } from "@/components/ui/feedback";
 import { api } from "@/lib/api";
 import type { Notification } from "@/lib/types";
-import { cn, initials, titleize } from "@/lib/utils";
+import { cn, initials } from "@/lib/utils";
 
 type NavItem = {
   href: string;
@@ -99,6 +99,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const isHost = hasPermission("property:create") || hasPermission("property:update");
+  const isSeeker = !isHost || user.roles.includes("property_seeker");
+
   const seekerNav: NavItem[] = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
     { href: "/dashboard/favourites", label: "Saved spaces", icon: Heart },
@@ -112,16 +115,33 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     { href: "/dashboard/profile", label: "Profile and security", icon: UserRound },
   ];
 
-  const hostNav: NavItem[] =
-    hasPermission("property:create") || hasPermission("property:update")
-      ? [
-          { href: "/dashboard/properties", label: "My listings", icon: Building2 },
-          ...(hasPermission("enquiry:manage")
-            ? [{ href: "/dashboard/enquiries", label: "Enquiries", icon: Inbox } as NavItem]
-            : []),
-          { href: "/dashboard/subscription", label: "Subscription", icon: Sparkles },
-        ]
-      : [];
+  const hostNav: NavItem[] = isHost
+    ? [
+        { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
+        { href: "/dashboard/properties", label: "My listings", icon: Building2 },
+        ...(hasPermission("enquiry:manage")
+          ? [{ href: "/dashboard/enquiries", label: "Enquiries", icon: Inbox } as NavItem]
+          : []),
+        { href: "/dashboard/subscription", label: "Subscription", icon: Sparkles },
+        { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+        { href: "/dashboard/profile", label: "Profile and security", icon: UserRound },
+      ]
+    : [];
+
+  const primaryNav = isHost ? hostNav : seekerNav;
+  const secondaryNav = isHost
+    ? seekerNav.filter((item) =>
+        ["/dashboard/favourites", "/dashboard/requests", "/dashboard/viewings"].includes(item.href),
+      )
+    : [];
+
+  const workspaceLabel = isStaff
+    ? "Admin workspace"
+    : isHost
+      ? isSeeker
+        ? "Landlord, seller & seeker"
+        : "Landlord / seller workspace"
+      : "Seeker workspace";
 
   const isPartner = hasPermission("partner:assignment");
   const unread = notifications?.unread_count ?? 0;
@@ -130,32 +150,30 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <div className="container-page py-6 sm:py-8">
       <div className="lg:grid lg:grid-cols-[240px_1fr] lg:items-start lg:gap-8">
         <aside className="hidden lg:sticky lg:top-24 lg:block">
-          <div className="surface p-4">
+          <div className="glass-panel rounded-2xl p-4">
             <div className="flex items-center gap-3 border-b border-ink-900/10 pb-4">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-sm font-bold text-ivory-50">
                 {initials(user.name)}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-ink-900">{user.name}</p>
-                <p className="truncate text-xs text-ink-400">
-                  {user.roles.length ? user.roles.map((role) => titleize(role)).join(", ") : "Member"}
-                </p>
+                <p className="truncate text-xs font-semibold text-teal-700">{workspaceLabel}</p>
               </div>
             </div>
 
-            <nav className="mt-3 space-y-1" aria-label="Dashboard navigation">
-              {seekerNav.map((item) => (
+            <nav className="mt-3 space-y-1" aria-label={isHost ? "Landlord navigation" : "Seeker navigation"}>
+              {primaryNav.map((item) => (
                 <NavLink key={item.href} item={item} pathname={pathname} />
               ))}
             </nav>
 
-            {hostNav.length ? (
-              <div className="mt-5">
+            {secondaryNav.length ? (
+              <div className="mt-5 border-t border-ink-900/10 pt-4">
                 <p className="px-3 pb-1.5 text-[12px] font-bold uppercase tracking-[0.14em] text-ink-400">
-                  Property tools
+                  Your search activity
                 </p>
-                <nav className="space-y-1" aria-label="Landlord navigation">
-                  {hostNav.map((item) => (
+                <nav className="space-y-1" aria-label="Seeker activity navigation">
+                  {secondaryNav.map((item) => (
                     <NavLink key={item.href} item={item} pathname={pathname} />
                   ))}
                 </nav>
@@ -205,7 +223,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             className="no-scrollbar -mx-4 mb-5 flex gap-1.5 overflow-x-auto border-b border-ink-900/10 px-4 pb-2 lg:hidden"
             aria-label="Dashboard navigation"
           >
-            {[...seekerNav, ...hostNav].map((item) => {
+            {[...primaryNav, ...secondaryNav].map((item) => {
               const active = isActive(pathname, item);
               const Icon = item.icon;
               return (

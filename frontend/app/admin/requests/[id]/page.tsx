@@ -957,7 +957,7 @@ export default function AdminRequestDetailPage() {
               maxLength={200}
               value={externalTitle}
               onChange={(event) => setExternalTitle(event.target.value)}
-              placeholder="e.g. Two-bedroom house near Kehancha market"
+              placeholder="e.g. Two-bedroom house near the market"
             />
           </Field>
           <Field label="Description (optional)" htmlFor="external-description">
@@ -987,7 +987,7 @@ export default function AdminRequestDetailPage() {
                 maxLength={255}
                 value={externalLocation}
                 onChange={(event) => setExternalLocation(event.target.value)}
-                placeholder="e.g. Kehancha, near the stage"
+                placeholder="e.g. Town centre, near the stage"
               />
             </Field>
           </div>

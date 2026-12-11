@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Inter, Manrope } from "next/font/google";
 
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { FooterGate } from "@/components/layout/footer-gate";
 import { Header } from "@/components/layout/header";
@@ -55,7 +57,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0E403B",
+  themeColor: "#05161A",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -70,12 +72,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             Skip to main content
           </a>
           <Header />
-          <main id="main-content" className="min-h-[60vh]">
-            {children}
-          </main>
-          <FooterGate>
-            <Footer />
-          </FooterGate>
+          <div className="pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
+            <main id="main-content" className="min-h-[60vh]">
+              {children}
+            </main>
+            <FooterGate>
+              <Footer />
+            </FooterGate>
+          </div>
+          <Suspense fallback={null}>
+            <BottomNav />
+          </Suspense>
           <ServiceWorkerRegistration />
         </Providers>
       </body>

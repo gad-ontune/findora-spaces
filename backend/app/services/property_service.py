@@ -320,6 +320,8 @@ def create_property(db: Session, payload: PropertyCreateIn, user: User) -> tuple
         description=payload.description,
         category=payload.category,
         property_type=payload.property_type,
+        listing_type=payload.listing_type,
+        inventory_details=payload.inventory_details,
         status=PropertyStatus.PENDING.value,
         availability_status=(
             AvailabilityStatus.AVAILABLE.value
@@ -550,6 +552,20 @@ def update_property(db: Session, prop: Property, payload: PropertyUpdateIn, user
         prop.property_type = payload.property_type
         changed.append("property_type")
         review_required = True
+    if payload.listing_type is not None and payload.listing_type != prop.listing_type:
+        prop.listing_type = payload.listing_type
+        changed.append("listing_type")
+        review_required = True
+    if payload.inventory_details is not None and payload.inventory_details != prop.inventory_details:
+        prop.inventory_details = payload.inventory_details
+        changed.append("inventory_details")
+        review_required = True
+    if (
+        prop.listing_type == "sale"
+        and (payload.listing_type == "sale" or payload.inventory_details is not None)
+        and not (prop.inventory_details or "").strip()
+    ):
+        raise ValidationError("Describe what is included in the sale (stock, fittings, buildings or land).")
     if payload.location is not None:
         town = _resolve_town(db, uuid.UUID(payload.location.town_id))
         neighbourhood, landmark, locality = _validate_location_links(

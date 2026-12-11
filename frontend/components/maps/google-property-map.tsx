@@ -50,7 +50,7 @@ function loadGoogleMaps(apiKey: string): Promise<typeof google> {
 }
 
 function pinIcon(g: typeof google, featured?: boolean): google.maps.Icon {
-  const fill = featured ? "#C26A4A" : "#2C776E";
+  const fill = featured ? "#C26A4A" : "#05161A";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="${fill}" stroke="#ffffff" stroke-width="3"/><path d="M11 18.5 18 12l7 6.5M13 17.5V25h10v-7.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
@@ -69,8 +69,8 @@ function infoContent(marker: MapMarker): HTMLElement {
   link.style.cssText = "display:block;font-size:13px;font-weight:700;color:#111C1A;text-decoration:none";
 
   const rent = document.createElement("div");
-  rent.textContent = `${formatKes(marker.rent)} / month`;
-  rent.style.cssText = "margin-top:4px;font-size:12px;font-weight:600;color:#2C776E";
+  rent.textContent = `${formatKes(marker.rent)}${marker.listing_type === "sale" ? " total" : " / month"}`;
+  rent.style.cssText = "margin-top:4px;font-size:12px;font-weight:600;color:#05161A";
 
   const note = document.createElement("div");
   note.textContent = "Location is approximate.";
@@ -178,10 +178,10 @@ export function GooglePropertyMap({
         map,
         center: { lat: markers[0].latitude, lng: markers[0].longitude },
         radius: approximateRadiusM,
-        strokeColor: "#2C776E",
+        strokeColor: "#05161A",
         strokeOpacity: 0.8,
         strokeWeight: 1.5,
-        fillColor: "#2C776E",
+        fillColor: "#05161A",
         fillOpacity: 0.12,
       });
     }

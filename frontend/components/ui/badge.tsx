@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn, statusTone, titleize } from "@/lib/utils";
 
-type Tone = "green" | "amber" | "red" | "slate" | "teal" | "sand" | "sage";
+type Tone = "green" | "amber" | "red" | "slate" | "teal" | "sand" | "sage" | "terracotta";
 
 const tones: Record<Tone, string> = {
   green: "border-teal-200 bg-teal-50 text-teal-800",
@@ -12,6 +12,7 @@ const tones: Record<Tone, string> = {
   teal: "border-teal-300 bg-teal-100 text-teal-900",
   sand: "border-sand-300 bg-sand-100 text-ink-700",
   sage: "border-sage-300 bg-sage-100 text-teal-900",
+  terracotta: "border-terracotta-300 bg-terracotta-100 text-terracotta-700",
 };
 
 export function Badge({

@@ -17,7 +17,7 @@ export function LandlordHeaderActions() {
     return (
       <>
         <LinkButton href="/register?type=landlord">
-          Create a landlord account
+          Create a landlord or seller account
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </LinkButton>
         <LinkButton href="/login" variant="outline">
@@ -67,12 +67,12 @@ export function LandlordFinalCta() {
     <div className="rounded-3xl bg-teal-800 p-6 text-ivory-50 sm:p-8">
       <Sparkles className="h-6 w-6 text-sage-300" aria-hidden="true" />
       <h2 className="mt-3 font-display text-2xl font-bold">
-        {user ? "Keep your listings working for you" : "Ready to list honestly?"}
+        {user ? "Keep your listings working for you" : "Ready to rent out or sell honestly?"}
       </h2>
       <p className="mt-2 text-sm leading-6 text-teal-100/80">
         {user
-          ? "Add another property, reconfirm availability and manage enquiries from your workspace. Your plan and remaining listing capacity are shown before you add anything."
-          : "Create an account, verify your phone and add your first property. You stay in control of availability and enquiries, and every material change is recorded."}
+          ? "Add another rental or sale listing, reconfirm availability and manage enquiries from your workspace. Your plan and remaining listing capacity are shown before you add anything."
+          : "Create an account, verify your phone and add your first rental or sale listing. You stay in control of availability and enquiries, and every material change is recorded."}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         <LinkButton
@@ -85,7 +85,7 @@ export function LandlordFinalCta() {
           }
           variant="secondary"
         >
-          {user ? (canList ? "Add a property" : "Go to your dashboard") : "Create a landlord account"}
+          {user ? (canList ? "Add a rental or sale" : "Go to your dashboard") : "Create a landlord or seller account"}
         </LinkButton>
         <LinkButton
           href={user && canList ? "/dashboard/subscription" : "/trust"}

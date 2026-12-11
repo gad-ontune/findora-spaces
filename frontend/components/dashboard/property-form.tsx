@@ -3,7 +3,18 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Building2, CheckCircle2, Home, MapPin, Save, Store } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  Home,
+  MapPin,
+  PackageOpen,
+  Save,
+  Store,
+  Tag,
+} from "lucide-react";
 
 import { LocationPinner } from "@/components/dashboard/location-pinner";
 import { useAuth, useToast } from "@/components/providers";
@@ -28,6 +39,8 @@ type FormState = {
   description: string;
   category: Category;
   property_type: string;
+  listing_type: "rent" | "sale";
+  inventory_details: string;
   town_id: string;
   neighbourhood_id: string;
   landmark_id: string;
@@ -85,6 +98,8 @@ const EMPTY_FORM: FormState = {
   description: "",
   category: "residential",
   property_type: "two_bedroom",
+  listing_type: "rent",
+  inventory_details: "",
   town_id: "",
   neighbourhood_id: "",
   landmark_id: "",
@@ -177,6 +192,8 @@ function formFromProperty(property: PropertyDetail): FormState {
     description: property.description,
     category: property.category,
     property_type: property.property_type,
+    listing_type: property.listing_type ?? "rent",
+    inventory_details: property.inventory_details ?? "",
     town_id: property.location.town_id,
     neighbourhood_id: property.location.neighbourhood_id ?? "",
     landmark_id: property.location.landmark_id ?? "",
@@ -442,7 +459,20 @@ export function PropertyForm({
     }
     const rent = numberOrNull(form.rent_amount);
     if (!rent || rent <= 0) {
-      toast({ title: "Enter the advertised rent", description: "Rent must be greater than zero.", tone: "error" });
+      toast({
+        title: form.listing_type === "sale" ? "Enter the asking price" : "Enter the advertised rent",
+        description:
+          form.listing_type === "sale" ? "The total asking price must be greater than zero." : "Rent must be greater than zero.",
+        tone: "error",
+      });
+      return;
+    }
+    if (form.listing_type === "sale" && form.inventory_details.trim().length < 20) {
+      toast({
+        title: "Describe what the sale includes",
+        description: "List the stock, fittings, buildings, land or other items included in the asking price.",
+        tone: "error",
+      });
       return;
     }
     if (form.category === "commercial" && form.commercial_use_ids.length === 0) {
@@ -476,6 +506,8 @@ export function PropertyForm({
           description: form.description.trim(),
           category: form.category,
           property_type: form.property_type,
+          listing_type: form.listing_type,
+          inventory_details: form.listing_type === "sale" ? textOrNull(form.inventory_details) : null,
           location: buildLocation(form),
           terms: buildTerms(form),
           residential: form.category === "residential" ? buildResidential(form) : null,
@@ -506,6 +538,10 @@ export function PropertyForm({
       if (form.title.trim() !== initialForm.title) payload.title = form.title.trim();
       if (form.description.trim() !== initialForm.description) payload.description = form.description.trim();
       if (form.property_type !== initialForm.property_type) payload.property_type = form.property_type;
+      if (form.listing_type !== initialForm.listing_type) payload.listing_type = form.listing_type;
+      if (form.inventory_details.trim() !== initialForm.inventory_details.trim()) {
+        payload.inventory_details = textOrNull(form.inventory_details);
+      }
 
       const location = buildLocation(form);
       if (JSON.stringify(location) !== JSON.stringify(buildLocation(initialForm))) payload.location = location;
@@ -594,17 +630,74 @@ export function PropertyForm({
               maxLength={200}
               value={form.title}
               onChange={(event) => update("title", event.target.value)}
-              placeholder="e.g. Bright two-bedroom home near Kehancha market"
+              placeholder={
+                form.listing_type === "sale"
+                  ? "e.g. Market-front shop with stock, or eight-unit apartment block"
+                  : "e.g. Bright two-bedroom home near the market"
+              }
             />
           </Field>
+
+          <fieldset>
+            <legend className="label">Is this for rent or for sale?</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(
+                [
+                  {
+                    value: "rent" as const,
+                    label: "For rent",
+                    description: "Advertise a home, shop or building to let.",
+                    icon: Home,
+                  },
+                  {
+                    value: "sale" as const,
+                    label: "For sale",
+                    description: "Sell a shop with its stock, a house or an entire building.",
+                    icon: Tag,
+                  },
+                ] as const
+              ).map((option) => {
+                const Icon = option.icon;
+                const active = form.listing_type === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => update("listing_type", option.value)}
+                    aria-pressed={active}
+                    className={cn(
+                      "flex items-start gap-3 rounded-xl border p-3.5 text-left transition",
+                      active
+                        ? option.value === "sale"
+                          ? "border-terracotta-500 bg-terracotta-100/60 ring-1 ring-terracotta-500/20"
+                          : "border-teal-600 bg-teal-50 ring-1 ring-teal-600/20"
+                        : "border-ink-900/10 bg-white hover:border-teal-600/40",
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "mt-0.5 h-5 w-5 shrink-0",
+                        active ? (option.value === "sale" ? "text-terracotta-700" : "text-teal-700") : "text-ink-400",
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink-800">{option.label}</span>
+                      <span className="mt-0.5 block text-xs leading-5 text-ink-500">{option.description}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
           <fieldset>
             <legend className="label">Category</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {(
                 [
-                  { value: "residential" as Category, label: "Residential", description: "Homes and living spaces", icon: Home },
-                  { value: "commercial" as Category, label: "Commercial", description: "Shops, offices and business premises", icon: Store },
+                  { value: "residential" as Category, label: "Residential", description: "Homes, apartments and entire residential blocks", icon: Home },
+                  { value: "commercial" as Category, label: "Commercial", description: "Shops, offices and entire commercial buildings", icon: Store },
                 ] as const
               ).map((option) => {
                 const Icon = option.icon;
@@ -653,7 +746,7 @@ export function PropertyForm({
                 ))}
               </Select>
             </Field>
-            <Field label="Available from" htmlFor="available-from">
+            <Field label={form.listing_type === "sale" ? "Handover date (optional)" : "Available from"} htmlFor="available-from">
               <Input
                 id="available-from"
                 type="date"
@@ -677,7 +770,11 @@ export function PropertyForm({
               value={form.description}
               onChange={(event) => update("description", event.target.value)}
               className="min-h-36"
-              placeholder="Describe the space, its condition, what is nearby and anything a seeker should know before viewing."
+              placeholder={
+                form.listing_type === "sale"
+                  ? "Describe the property, its condition, why it is being sold, what is nearby and anything a buyer should check before viewing."
+                  : "Describe the space, its condition, what is nearby and anything a seeker should know before viewing."
+              }
             />
           </Field>
         </div>
@@ -781,7 +878,7 @@ export function PropertyForm({
               maxLength={255}
               value={form.address_line}
               onChange={(event) => update("address_line", event.target.value)}
-              placeholder="e.g. Off Kehancha–Migori road"
+              placeholder="e.g. Off the main road, near the market"
             />
           </Field>
           <Field label="Directions or access notes (optional)" htmlFor="property-directions" hint="e.g. matatu stage, gate colour, nearby shop. Keep private details out of public text.">
@@ -808,139 +905,200 @@ export function PropertyForm({
       </Section>
 
       <Section
-        title="Rent and move-in costs"
-        description="Disclose every mandatory cost. Findora shows seekers a move-in total calculated from these figures."
+        title={form.listing_type === "sale" ? "Asking price and sale details" : "Rent and move-in costs"}
+        description={
+          form.listing_type === "sale"
+            ? "Give one clear total asking price for the whole property. Buyers see this figure as the sale price, not a monthly rent."
+            : "Disclose every mandatory cost. Findora shows seekers a move-in total calculated from these figures."
+        }
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Advertised rent (KES)" htmlFor="rent-amount" required>
+          <Field
+            label={form.listing_type === "sale" ? "Total asking price (KES)" : "Advertised rent (KES)"}
+            htmlFor="rent-amount"
+            required
+            hint={form.listing_type === "sale" ? "For the whole property, including the items listed below." : undefined}
+          >
             <Input
               id="rent-amount"
               required
               type="number"
               min={1}
-              max={10_000_000}
+              max={1_000_000_000}
               inputMode="numeric"
               value={form.rent_amount}
               onChange={(event) => update("rent_amount", event.target.value)}
-              placeholder="e.g. 15000"
+              placeholder={form.listing_type === "sale" ? "e.g. 850000" : "e.g. 15000"}
             />
           </Field>
-          <Field label="Deposit (KES)" htmlFor="deposit-amount">
-            <Input
-              id="deposit-amount"
-              type="number"
-              min={0}
-              max={100_000_000}
-              inputMode="numeric"
-              value={form.deposit_amount}
-              onChange={(event) => update("deposit_amount", event.target.value)}
-              placeholder="0 if no deposit"
-            />
-          </Field>
-          <Field label="Rent period" htmlFor="rent-period">
-            <Select id="rent-period" value={form.rent_period} onChange={(event) => update("rent_period", event.target.value)}>
-              <option value="monthly">Monthly</option>
-              <option value="quarterly">Quarterly</option>
-              <option value="biannual">Every six months</option>
-              <option value="annual">Annually</option>
-            </Select>
-          </Field>
-          <Field label="Agency fee (KES)" htmlFor="agency-fee">
-            <Input
-              id="agency-fee"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={form.agency_fee}
-              onChange={(event) => update("agency_fee", event.target.value)}
-              placeholder="Leave blank if none"
-            />
-          </Field>
-          <Field label="Service fee (KES)" htmlFor="service-fee">
-            <Input
-              id="service-fee"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={form.service_fee}
-              onChange={(event) => update("service_fee", event.target.value)}
-              placeholder="Leave blank if none"
-            />
-          </Field>
-          <Field label="Utility connection fee (KES)" htmlFor="utility-fee">
-            <Input
-              id="utility-fee"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={form.utility_connection_fee}
-              onChange={(event) => update("utility_connection_fee", event.target.value)}
-              placeholder="Leave blank if none"
-            />
-          </Field>
-          <Field label="Other mandatory fee (KES)" htmlFor="other-fee">
-            <Input
-              id="other-fee"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={form.other_mandatory_fee}
-              onChange={(event) => update("other_mandatory_fee", event.target.value)}
-              placeholder="Leave blank if none"
-            />
-          </Field>
-          <Field label="Minimum lease (months)" htmlFor="lease-months">
-            <Input
-              id="lease-months"
-              type="number"
-              min={0}
-              max={120}
-              inputMode="numeric"
-              value={form.minimum_lease_months}
-              onChange={(event) => update("minimum_lease_months", event.target.value)}
-              placeholder="e.g. 6"
-            />
-          </Field>
-          <Field label="Payment schedule (optional)" htmlFor="payment-schedule">
-            <Input
-              id="payment-schedule"
-              maxLength={80}
-              value={form.payment_schedule}
-              onChange={(event) => update("payment_schedule", event.target.value)}
-              placeholder="e.g. Monthly in advance"
-            />
-          </Field>
+
+          {form.listing_type === "rent" ? (
+            <>
+              <Field label="Deposit (KES)" htmlFor="deposit-amount">
+                <Input
+                  id="deposit-amount"
+                  type="number"
+                  min={0}
+                  max={100_000_000}
+                  inputMode="numeric"
+                  value={form.deposit_amount}
+                  onChange={(event) => update("deposit_amount", event.target.value)}
+                  placeholder="0 if no deposit"
+                />
+              </Field>
+              <Field label="Rent period" htmlFor="rent-period">
+                <Select id="rent-period" value={form.rent_period} onChange={(event) => update("rent_period", event.target.value)}>
+                  <option value="monthly">Monthly</option>
+                  <option value="quarterly">Quarterly</option>
+                  <option value="biannual">Every six months</option>
+                  <option value="annual">Annually</option>
+                </Select>
+              </Field>
+              <Field label="Agency fee (KES)" htmlFor="agency-fee">
+                <Input
+                  id="agency-fee"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={form.agency_fee}
+                  onChange={(event) => update("agency_fee", event.target.value)}
+                  placeholder="Leave blank if none"
+                />
+              </Field>
+              <Field label="Service fee (KES)" htmlFor="service-fee">
+                <Input
+                  id="service-fee"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={form.service_fee}
+                  onChange={(event) => update("service_fee", event.target.value)}
+                  placeholder="Leave blank if none"
+                />
+              </Field>
+              <Field label="Utility connection fee (KES)" htmlFor="utility-fee">
+                <Input
+                  id="utility-fee"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={form.utility_connection_fee}
+                  onChange={(event) => update("utility_connection_fee", event.target.value)}
+                  placeholder="Leave blank if none"
+                />
+              </Field>
+              <Field label="Other mandatory fee (KES)" htmlFor="other-fee">
+                <Input
+                  id="other-fee"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={form.other_mandatory_fee}
+                  onChange={(event) => update("other_mandatory_fee", event.target.value)}
+                  placeholder="Leave blank if none"
+                />
+              </Field>
+              <Field label="Minimum lease (months)" htmlFor="lease-months">
+                <Input
+                  id="lease-months"
+                  type="number"
+                  min={0}
+                  max={120}
+                  inputMode="numeric"
+                  value={form.minimum_lease_months}
+                  onChange={(event) => update("minimum_lease_months", event.target.value)}
+                  placeholder="e.g. 6"
+                />
+              </Field>
+              <Field label="Payment schedule (optional)" htmlFor="payment-schedule">
+                <Input
+                  id="payment-schedule"
+                  maxLength={80}
+                  value={form.payment_schedule}
+                  onChange={(event) => update("payment_schedule", event.target.value)}
+                  placeholder="e.g. Monthly in advance"
+                />
+              </Field>
+            </>
+          ) : (
+            <Field
+              label="Payment or handover notes (optional)"
+              htmlFor="payment-schedule"
+              hint="e.g. deposit on signing, balance on transfer and handover."
+            >
+              <Input
+                id="payment-schedule"
+                maxLength={80}
+                value={form.payment_schedule}
+                onChange={(event) => update("payment_schedule", event.target.value)}
+                placeholder="e.g. 20% on signing, balance on transfer"
+              />
+            </Field>
+          )}
         </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <Checkbox
-            label="Utilities are included in the rent"
-            description="Only tick this if the advertised rent genuinely covers them."
-            checked={form.utilities_included}
-            onChange={(event) => update("utilities_included", event.target.checked)}
-          />
-          <Checkbox
-            label="The rent is negotiable"
-            description="Seekers will still confirm the final rent with you."
-            checked={form.negotiable}
-            onChange={(event) => update("negotiable", event.target.checked)}
-          />
-        </div>
+        {form.listing_type === "rent" ? (
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Checkbox
+              label="Utilities are included in the rent"
+              description="Only tick this if the advertised rent genuinely covers them."
+              checked={form.utilities_included}
+              onChange={(event) => update("utilities_included", event.target.checked)}
+            />
+            <Checkbox
+              label="The rent is negotiable"
+              description="Seekers will still confirm the final rent with you."
+              checked={form.negotiable}
+              onChange={(event) => update("negotiable", event.target.checked)}
+            />
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl border border-terracotta-200 bg-terracotta-100/50 p-4">
+            <label htmlFor="inventory-details" className="flex items-center gap-2 text-sm font-bold text-ink-900">
+              <PackageOpen className="h-4 w-4 text-terracotta-700" aria-hidden="true" />
+              What is included in the sale?
+            </label>
+            <p className="mt-1 text-xs leading-5 text-ink-600">
+              List the stock, fittings, furniture, buildings, land or other items covered by the asking price. Buyers
+              rely on this to compare the total worth of the sale.
+            </p>
+            <Textarea
+              id="inventory-details"
+              required
+              minLength={20}
+              maxLength={4000}
+              value={form.inventory_details}
+              onChange={(event) => update("inventory_details", event.target.value)}
+              className="mt-3 min-h-28 bg-white"
+              placeholder="e.g. 32 m² shop, shelving, counter, display fridge and current stock worth about KES 280,000. The shop is sold as a going concern; stock will be counted on handover day."
+            />
+          </div>
+        )}
 
         {numberOrNull(form.rent_amount) ? (
           <p className="mt-3 rounded-xl bg-ivory-100 px-3.5 py-3 text-xs leading-5 text-ink-500">
-            Initial move-in total shown to seekers:{" "}
-            <strong className="font-semibold text-ink-800">
-              {formatKes(
-                (numberOrNull(form.rent_amount) ?? 0) +
-                  (numberOrNull(form.deposit_amount) ?? 0) +
-                  (numberOrNull(form.agency_fee) ?? 0) +
-                  (numberOrNull(form.service_fee) ?? 0) +
-                  (numberOrNull(form.utility_connection_fee) ?? 0) +
-                  (numberOrNull(form.other_mandatory_fee) ?? 0),
-              )}
-            </strong>
-            . This is calculated from the figures above, not a negotiated quote.
+            {form.listing_type === "sale" ? (
+              <>
+                Total asking price shown to buyers:{" "}
+                <strong className="font-semibold text-ink-800">{formatKes(numberOrNull(form.rent_amount))}</strong> for
+                the whole property and the included items.
+              </>
+            ) : (
+              <>
+                Initial move-in total shown to seekers:{" "}
+                <strong className="font-semibold text-ink-800">
+                  {formatKes(
+                    (numberOrNull(form.rent_amount) ?? 0) +
+                      (numberOrNull(form.deposit_amount) ?? 0) +
+                      (numberOrNull(form.agency_fee) ?? 0) +
+                      (numberOrNull(form.service_fee) ?? 0) +
+                      (numberOrNull(form.utility_connection_fee) ?? 0) +
+                      (numberOrNull(form.other_mandatory_fee) ?? 0),
+                  )}
+                </strong>
+                . This is calculated from the figures above, not a negotiated quote.
+              </>
+            )}
           </p>
         ) : null}
       </Section>
@@ -1313,18 +1471,18 @@ export function PropertyForm({
         </Section>
       ) : null}
 
-      <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-900/10 bg-white/95 p-3 shadow-card backdrop-blur">
-        <p className="flex items-center gap-1.5 text-xs leading-5 text-ink-500">
+      <div className="glass-panel z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 lg:sticky lg:bottom-4">
+        <p className="flex items-center gap-1.5 text-xs font-medium leading-5 text-ink-600">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-600" aria-hidden="true" />
           {mode === "create"
             ? "Your listing becomes public only after moderation and a fresh availability confirmation."
             : "Only changed sections are sent. Material changes return an approved listing to moderation."}
         </p>
-        <div className="flex items-center gap-2">
-          <LinkButton href="/dashboard/properties" variant="ghost" size="sm">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <LinkButton href="/dashboard/properties" variant="ghost" size="sm" className="flex-1 sm:flex-none">
             Cancel
           </LinkButton>
-          <Button type="submit" loading={saving}>
+          <Button type="submit" loading={saving} className="flex-1 sm:flex-none">
             <Save className="h-4 w-4" aria-hidden="true" />
             {mode === "create" ? "Submit for moderation" : "Save changes"}
           </Button>

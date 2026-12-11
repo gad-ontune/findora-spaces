@@ -496,7 +496,7 @@ export function AssistedRequestForm({
             id="assisted-requirements"
             value={form.requirements}
             onChange={(event) => set("requirements", event.target.value)}
-            placeholder="e.g. Quiet compound, secure water, within walking distance of Kehancha market. I work nights and need a safe entrance."
+            placeholder="e.g. Quiet compound, secure water, within walking distance of the market. I work nights and need a safe entrance."
             maxLength={3000}
           />
         </Field>

@@ -42,6 +42,9 @@ const TYPE_ICONS: Record<string, React.ReactNode> = {
   three_bedroom: <House className="h-5 w-5" />,
   maisonette: <Building2 className="h-5 w-5" />,
   apartment: <Building2 className="h-5 w-5" />,
+  apartment_block: <Building2 className="h-5 w-5" />,
+  rental_compound: <Building2 className="h-5 w-5" />,
+  commercial_building: <Building2 className="h-5 w-5" />,
   bungalow: <House className="h-5 w-5" />,
   shop: <Store className="h-5 w-5" />,
   office: <Briefcase className="h-5 w-5" />,
@@ -53,7 +56,7 @@ function TypeTile({ type, category }: { type: TypeOption; category: string }) {
   return (
     <Link
       href={`/properties?category=${category}&property_type=${type.value}`}
-      className="group flex items-center gap-3 rounded-xl border border-ink-900/10 bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-teal-600/30 hover:shadow-card"
+      className="neu-card group flex items-center gap-3 rounded-xl p-3.5 hover:border-teal-600/30"
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ivory-200 text-teal-700 transition group-hover:bg-teal-700 group-hover:text-white">
         {TYPE_ICONS[type.value] ?? <House className="h-5 w-5" />}
@@ -103,10 +106,10 @@ export default async function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden bg-teal-900 text-ivory-50">
         <div
-          className="pointer-events-none absolute inset-0 opacity-40"
+          className="aurora-move pointer-events-none absolute inset-0 opacity-40"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 18% 20%, rgba(169,191,165,0.28), transparent 32%), radial-gradient(circle at 82% 10%, rgba(194,106,74,0.22), transparent 30%), radial-gradient(circle at 65% 90%, rgba(44,119,110,0.45), transparent 40%)",
+              "radial-gradient(circle at 18% 20%, rgba(169,191,165,0.28), transparent 32%), radial-gradient(circle at 82% 10%, rgba(143,205,220,0.22), transparent 30%), radial-gradient(circle at 65% 90%, rgba(44,119,110,0.45), transparent 40%)",
           }}
           aria-hidden="true"
         />
@@ -125,7 +128,7 @@ export default async function HomePage() {
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-600 bg-teal-800/80 px-3 py-1.5 text-xs font-semibold text-teal-100">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                  Launching in {config?.brand.launch_market ?? "Kehancha, Migori County"}
+                  Live in {config?.brand.launch_market ?? "Kenya"}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-600 bg-teal-800/80 px-3 py-1.5 text-xs font-semibold text-teal-100">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -135,17 +138,23 @@ export default async function HomePage() {
               <h1 className="max-w-2xl text-balance font-display text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl lg:text-[3.25rem]">
                 {home.hero.headline}
               </h1>
-              <p className="mt-4 max-w-xl text-[16px] leading-7 text-teal-100/85 sm:text-base">
+              <p className="mt-4 max-w-xl text-[16px] font-medium leading-7 text-teal-100/90 sm:text-base">
                 {home.hero.subheadline}
               </p>
               <div className="mt-6 max-w-2xl">
                 <HeroSearch townNames={townNames} />
               </div>
-              <dl className="mt-6 grid max-w-lg grid-cols-3 gap-4 border-t border-teal-700/70 pt-5">
+              <dl className="mt-6 grid max-w-xl grid-cols-2 gap-4 border-t border-teal-700/70 pt-5 sm:grid-cols-4">
                 <div>
                   <dt className="text-xs font-medium text-teal-200/80">Available now</dt>
                   <dd className="mt-0.5 font-display text-2xl font-bold text-white">
                     {formatNumber(home.hero.total_available)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-teal-200/80">For sale</dt>
+                  <dd className="mt-0.5 font-display text-2xl font-bold text-white">
+                    {formatNumber(home.hero.total_for_sale ?? home.for_sale?.total_available ?? 0)}
                   </dd>
                 </div>
                 <div>
@@ -197,7 +206,9 @@ export default async function HomePage() {
                     <div className="mt-2 flex items-center justify-between">
                       <p className="text-sm font-semibold text-teal-700">
                         KES {formatNumber(heroProperty.rent_amount)}
-                        <span className="text-xs font-normal text-ink-400"> /month</span>
+                        <span className="text-xs font-normal text-ink-400">
+                          {heroProperty.listing_type === "sale" ? " total" : " /month"}
+                        </span>
                       </p>
                       <Link
                         href={`/properties/${heroProperty.id}`}
@@ -239,23 +250,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Featured */}
-      {home.featured.length > 0 ? (
-        <section className="container-page py-12 sm:py-16">
-          <SectionHeading
-            eyebrow="Freshly confirmed"
-            title="Spaces worth a closer look"
-            description="Promoted listings still pass the same approval and availability checks as every other result."
-            href="/properties?featured=true"
-          />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {home.featured.slice(0, 6).map((property) => (
-              <PropertyCard key={property.id} property={property} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       {/* Categories */}
       <section className="border-y border-ink-900/10 bg-ivory-100">
         <div className="container-page py-12 sm:py-16">
@@ -294,6 +288,58 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Featured */}
+      {home.featured.length > 0 ? (
+        <section className="container-page py-12 sm:py-16">
+          <SectionHeading
+            eyebrow="Freshly confirmed"
+            title="Spaces worth a closer look"
+            description="Promoted listings still pass the same approval and availability checks as every other result."
+            href="/properties?featured=true"
+          />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {home.featured.slice(0, 6).map((property) => (
+              <PropertyCard key={property.id} property={property} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* For sale */}
+      {home.for_sale && home.for_sale.items.length > 0 ? (
+        <section className="relative overflow-hidden border-y border-ink-900/10 bg-gradient-to-br from-ivory-100 via-white to-sage-100/70">
+          <div
+            className="pointer-events-none absolute -right-24 top-0 h-72 w-72 rounded-full bg-sage-300/25 blur-3xl"
+            aria-hidden="true"
+          />
+          <div className="container-page relative py-12 sm:py-16">
+            <SectionHeading
+              eyebrow="Shops, homes and whole buildings"
+              title="Buy the whole thing — stock, fittings and all"
+              description="Sellers can list a shop with its inventory, a family home or an entire apartment or commercial building. Every price is the total asking price, and each listing says what is included."
+              href={home.for_sale.href}
+              hrefLabel="Browse everything for sale"
+            />
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {home.for_sale.items.slice(0, 3).map((property) => (
+                <PropertyCard key={property.id} property={property} />
+              ))}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-medium text-ink-600">
+              <span className="rounded-full border border-ink-900/10 bg-white px-3 py-1.5 shadow-sm">
+                Shop stock and fittings
+              </span>
+              <span className="rounded-full border border-ink-900/10 bg-white px-3 py-1.5 shadow-sm">
+                Houses and apartment blocks
+              </span>
+              <span className="rounded-full border border-ink-900/10 bg-white px-3 py-1.5 shadow-sm">
+                Total asking price shown upfront
+              </span>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Recent + locations */}
       <section className="container-page py-12 sm:py-16">
@@ -358,18 +404,17 @@ export default async function HomePage() {
       </section>
 
       {/* Assisted search */}
-      <section className="relative overflow-hidden bg-sand-100">
+      <section className="relative overflow-hidden bg-ivory-100">
         <div className="container-page py-12 sm:py-16">
           <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-terracotta-600">Assisted search</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-teal-600">Assisted search</p>
               <h2 className="text-balance font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
                 Can&apos;t find the right space? A local team can look for you.
               </h2>
               <p className="mt-3 max-w-lg text-sm leading-7 text-ink-600">
-                Tell us your budget, area and must-haves. Our Kehancha property team checks real listings, can
-                arrange a local partner to inspect a place, and only shares matches that genuinely exist in the
-                database.
+                Tell us your budget, area and must-haves. Our local property team checks real listings, can arrange
+                a partner to inspect a place, and only shares matches that genuinely exist in the database.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <LinkButton href="/assisted">
@@ -485,14 +530,14 @@ export default async function HomePage() {
               <div>
                 <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-3 py-1 text-xs font-semibold text-teal-100">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  For landlords and property managers
+                  For landlords, sellers and property managers
                 </p>
                 <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{home.landlord_cta.title}</h2>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-teal-100/80">{home.landlord_cta.description}</p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-3">
                 <LinkButton href="/register?type=landlord" variant="secondary">
-                  Create a landlord account
+                  List or sell a property
                 </LinkButton>
                 <LinkButton href="/landlord" variant="outline" className="border-teal-500 bg-transparent text-ivory-50 hover:bg-teal-700 hover:text-white">
                   Learn more

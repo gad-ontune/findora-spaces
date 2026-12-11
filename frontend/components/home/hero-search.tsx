@@ -5,8 +5,19 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/form";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Input } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
+
+const BUDGET_OPTIONS = [
+  { value: "", label: "Any budget" },
+  { value: "5000", label: "Up to KES 5,000" },
+  { value: "10000", label: "Up to KES 10,000" },
+  { value: "15000", label: "Up to KES 15,000" },
+  { value: "25000", label: "Up to KES 25,000" },
+  { value: "50000", label: "Up to KES 50,000" },
+  { value: "100000", label: "Up to KES 100,000" },
+];
 
 export function HeroSearch({ townNames }: { townNames: string[] }) {
   const router = useRouter();
@@ -68,20 +79,15 @@ export function HeroSearch({ townNames }: { townNames: string[] }) {
             ))}
           </datalist>
         </div>
-        <Select
-          value={maxRent}
-          onChange={(event) => setMaxRent(event.target.value)}
-          aria-label="Maximum monthly rent"
-          className="sm:w-44"
-        >
-          <option value="">Any budget</option>
-          <option value="5000">Up to KES 5,000</option>
-          <option value="10000">Up to KES 10,000</option>
-          <option value="15000">Up to KES 15,000</option>
-          <option value="25000">Up to KES 25,000</option>
-          <option value="50000">Up to KES 50,000</option>
-          <option value="100000">Up to KES 100,000</option>
-        </Select>
+        <div className="w-full sm:w-44">
+          <FilterSelect
+            label="Maximum monthly rent"
+            value={maxRent}
+            onChange={setMaxRent}
+            options={BUDGET_OPTIONS}
+            size="lg"
+          />
+        </div>
         <Button type="submit" size="md" className="sm:w-auto">
           Search
         </Button>

@@ -286,8 +286,8 @@ export default function TrustPage() {
       </div>
 
       <p className="mt-6 text-center text-xs text-ink-400">
-        <Link href="/" className="hover:text-teal-700">Findora Spaces</Link> · Launching in Kehancha, Migori County ·
-        Built for all Kenyan counties
+        <Link href="/" className="hover:text-teal-700">Findora Spaces</Link> · Live across Kenya · Built for every
+        Kenyan county
       </p>
     </div>
   );

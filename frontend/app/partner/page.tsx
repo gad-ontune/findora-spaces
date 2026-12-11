@@ -196,7 +196,7 @@ export default function PartnerOverviewPage() {
                     maxLength={160}
                     value={companyName}
                     onChange={(event) => setCompanyName(event.target.value)}
-                    placeholder="e.g. Kehancha Local Checks"
+                    placeholder="e.g. Local Checks"
                   />
                 </Field>
                 <Field label="Alternative phone (optional)" htmlFor="partner-phone">

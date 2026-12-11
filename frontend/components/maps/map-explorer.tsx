@@ -2,19 +2,30 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { List, MapPin, SearchX } from "lucide-react";
+import { List, MapPin, SearchX, ShieldCheck, Wallet } from "lucide-react";
 
 import { PropertyMap } from "@/components/maps/property-map";
 import { PropertyCard } from "@/components/property/property-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
-import { Input, Select } from "@/components/ui/form";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Input } from "@/components/ui/form";
 import { api } from "@/lib/api";
 import type { ConfigPayload, PropertySearchResponse } from "@/lib/types";
 import { cn, formatNumber } from "@/lib/utils";
 
 type Town = { id: string; name: string; county?: string | null; county_id?: string | null };
+
+const BUDGET_OPTIONS = [
+  { value: "", label: "Any budget" },
+  { value: "5000", label: "Up to KES 5,000" },
+  { value: "10000", label: "Up to KES 10,000" },
+  { value: "15000", label: "Up to KES 15,000" },
+  { value: "25000", label: "Up to KES 25,000" },
+  { value: "50000", label: "Up to KES 50,000" },
+  { value: "100000", label: "Up to KES 100,000" },
+];
 
 export function MapExplorer({ config, towns }: { config: ConfigPayload | null; towns: Town[] }) {
   const [category, setCategory] = useState("");
@@ -55,10 +66,30 @@ export function MapExplorer({ config, towns }: { config: ConfigPayload | null; t
     [data?.items],
   );
 
+  const townOptions = useMemo(
+    () => [
+      { value: "", label: "All towns" },
+      ...towns.map((town) => ({
+        value: town.id,
+        label: town.name,
+        description: town.county ?? undefined,
+      })),
+    ],
+    [towns],
+  );
+
+  const verificationOptions = useMemo(
+    () =>
+      (config?.filters.verification_filters ?? [{ value: "any", label: "Any verification" }]).map(
+        (option) => ({ value: option.value, label: option.label }),
+      ),
+    [config?.filters.verification_filters],
+  );
+
   return (
     <div>
-      <div className="surface mb-5 p-3.5">
-        <div className="grid gap-2.5 lg:grid-cols-[auto_1fr_180px_180px_170px]">
+      <div className="surface mb-5 p-3">
+        <div className="grid gap-2 lg:grid-cols-[auto_minmax(0,1fr)_160px_160px_150px]">
           <div className="grid grid-cols-3 gap-1 rounded-xl border border-ink-900/10 bg-ivory-100 p-1">
             {[
               { value: "", label: "All" },
@@ -70,7 +101,7 @@ export function MapExplorer({ config, towns }: { config: ConfigPayload | null; t
                 type="button"
                 onClick={() => setCategory(option.value)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition",
                   category === option.value ? "bg-white text-teal-800 shadow-sm" : "text-ink-500 hover:text-ink-800",
                 )}
                 aria-pressed={category === option.value}
@@ -84,31 +115,32 @@ export function MapExplorer({ config, towns }: { config: ConfigPayload | null; t
             onChange={(event) => setQ(event.target.value)}
             placeholder="Search town, neighbourhood or landmark"
             aria-label="Search map results"
+            className="h-10 py-0 text-sm"
           />
-          <Select aria-label="Filter by town" value={townId} onChange={(event) => setTownId(event.target.value)}>
-            <option value="">All towns</option>
-            {towns.map((town) => (
-              <option key={town.id} value={town.id}>
-                {town.name}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label="Maximum rent" value={maxRent} onChange={(event) => setMaxRent(event.target.value)}>
-            <option value="">Any budget</option>
-            <option value="5000">Up to KES 5,000</option>
-            <option value="10000">Up to KES 10,000</option>
-            <option value="15000">Up to KES 15,000</option>
-            <option value="25000">Up to KES 25,000</option>
-            <option value="50000">Up to KES 50,000</option>
-            <option value="100000">Up to KES 100,000</option>
-          </Select>
-          <Select aria-label="Verification filter" value={verified} onChange={(event) => setVerified(event.target.value)}>
-            {(config?.filters.verification_filters ?? [{ value: "any", label: "Any verification" }]).map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
+          <FilterSelect
+            label="Filter by town"
+            value={townId}
+            onChange={setTownId}
+            options={townOptions}
+            icon={<MapPin className="h-4 w-4" aria-hidden="true" />}
+            size="md"
+          />
+          <FilterSelect
+            label="Maximum rent"
+            value={maxRent}
+            onChange={setMaxRent}
+            options={BUDGET_OPTIONS}
+            icon={<Wallet className="h-4 w-4" aria-hidden="true" />}
+            size="md"
+          />
+          <FilterSelect
+            label="Verification filter"
+            value={verified}
+            onChange={setVerified}
+            options={verificationOptions}
+            icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+            size="md"
+          />
         </div>
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
           <p aria-live="polite">

@@ -6,9 +6,9 @@ import type { ConfigPayload } from "@/lib/types";
 import { serverFetch } from "@/lib/server-api";
 
 export const metadata: Metadata = {
-  title: "Browse rental spaces in Kenya",
+  title: "Browse spaces for rent or sale in Kenya",
   description:
-    "Search approved, freshly confirmed homes and commercial spaces in Kehancha and across Kenya. Filter by rent, bedrooms, amenities, verification and availability.",
+    "Search approved, freshly confirmed homes, shops and commercial buildings for rent or sale across Kenya. Filter by price, bedrooms, amenities, verification and availability.",
 };
 
 type OptionsPayload = {
