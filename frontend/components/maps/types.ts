@@ -2,6 +2,7 @@ export type MapMarker = {
   id: string;
   title: string;
   rent: number | null;
+  listing_type?: "rent" | "sale";
   latitude: number;
   longitude: number;
   href: string;

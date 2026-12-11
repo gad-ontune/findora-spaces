@@ -92,13 +92,13 @@ function MapLibrePropertyMap({
               id: "approximate-area-fill",
               type: "fill",
               source: "approximate-area",
-              paint: { "fill-color": "#2C776E", "fill-opacity": 0.12 },
+              paint: { "fill-color": "#05161A", "fill-opacity": 0.12 },
             });
             map.addLayer({
               id: "approximate-area-line",
               type: "line",
               source: "approximate-area",
-              paint: { "line-color": "#2C776E", "line-width": 1.5, "line-dasharray": [2, 2] },
+              paint: { "line-color": "#05161A", "line-width": 1.5, "line-dasharray": [2, 2] },
             });
           }
         });
@@ -107,7 +107,10 @@ function MapLibrePropertyMap({
           const element = document.createElement("a");
           element.href = marker.href;
           element.className = "group block";
-          element.setAttribute("aria-label", `${marker.title}, ${formatKes(marker.rent)}`);
+          element.setAttribute(
+            "aria-label",
+            `${marker.title}, ${formatKes(marker.rent)}${marker.listing_type === "sale" ? " total asking price" : " per month"}`,
+          );
           const pin = document.createElement("span");
           pin.className = marker.featured
             ? "flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-terracotta-500 text-white shadow-lg transition group-hover:scale-110"
@@ -118,7 +121,7 @@ function MapLibrePropertyMap({
 
           const popup = new maplibregl.Popup({ offset: 18, closeButton: true }).setHTML(
             `<div style="font-weight:700;font-size:13px;color:#111C1A;max-width:210px;line-height:1.35">${escapeHtml(marker.title)}</div>
-             <div style="margin-top:4px;font-size:12px;color:#2C776E;font-weight:600">${formatKes(marker.rent)} / month</div>
+             <div style="margin-top:4px;font-size:12px;color:#05161A;font-weight:600">${formatKes(marker.rent)}${marker.listing_type === "sale" ? " total" : " / month"}</div>
              <div style="margin-top:6px;font-size:11px;color:#71817D">Location is approximate.</div>`,
           );
           const instance = new maplibregl.Marker({ element, anchor: "center" })
@@ -170,7 +173,7 @@ function MapLibrePropertyMap({
       element.appendChild(pin);
       const popup = new maplibregl.Popup({ offset: 18, closeButton: true }).setHTML(
         `<div style="font-weight:700;font-size:13px;color:#111C1A;max-width:210px;line-height:1.35">${escapeHtml(marker.title)}</div>
-         <div style="margin-top:4px;font-size:12px;color:#2C776E;font-weight:600">${formatKes(marker.rent)} / month</div>`,
+         <div style="margin-top:4px;font-size:12px;color:#05161A;font-weight:600">${formatKes(marker.rent)}${marker.listing_type === "sale" ? " total" : " / month"}</div>`,
       );
       return new maplibregl.Marker({ element, anchor: "center" })
         .setLngLat([marker.longitude, marker.latitude])
