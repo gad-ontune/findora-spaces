@@ -78,6 +78,8 @@ export type PropertySummary = {
   title: string;
   category: Category;
   property_type: string;
+  listing_type: "rent" | "sale";
+  inventory_details: string | null;
   status: string;
   availability_status: string;
   stored_availability_status: string;
@@ -230,6 +232,7 @@ export type PropertySearchResponse = {
   pagination: Pagination;
   facets: {
     property_types: { value: string; count: number }[];
+    listing_types: { value: string; count: number }[];
     rent_min: number | null;
     rent_max: number | null;
     amenities?: { value: string; label: string; count: number }[];
@@ -247,6 +250,7 @@ export type HomePayload = {
     headline: string;
     subheadline: string;
     total_available: number;
+    total_for_sale?: number;
     towns_covered: number;
     landlords: number;
     primary_action: { label: string; href: string };
@@ -255,6 +259,11 @@ export type HomePayload = {
   featured: PropertySummary[];
   recently_added: PropertySummary[];
   recently_confirmed: PropertySummary[];
+  for_sale?: {
+    total_available: number;
+    items: PropertySummary[];
+    href: string;
+  };
   popular_locations: {
     id: string;
     name: string;
@@ -307,6 +316,7 @@ export type ConfigPayload = {
     longitude: number | null;
   }[];
   filters: {
+    listing_types?: TypeOption[];
     sort_options: TypeOption[];
     verification_filters: TypeOption[];
     freshness_days: number;
