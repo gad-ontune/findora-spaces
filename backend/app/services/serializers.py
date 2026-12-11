@@ -230,6 +230,30 @@ def media_list(prop: Property) -> list[dict[str, Any]]:
 
 def move_in_cost(prop: Property) -> dict[str, Any]:
     terms = prop.rental_terms
+    if prop.listing_type == "sale":
+        asking = terms.rent_amount if terms else None
+        return {
+            "currency": terms.currency if terms else "KES",
+            "line_items": (
+                [
+                    {
+                        "label": "Asking price (whole property)",
+                        "amount": money(asking),
+                        "kind": "one_time",
+                        "mandatory": True,
+                        "source": "seller",
+                        "estimate": False,
+                    }
+                ]
+                if asking is not None
+                else []
+            ),
+            "recurring_total": 0,
+            "one_time_total": money(asking) or 0,
+            "initial_total": money(asking) or 0,
+            "disclosed": asking is not None,
+            "note": "Sale listing — the total asking price is shown. Confirm exactly what is included (stock, fittings, buildings and land) before paying.",
+        }
     if not terms:
         return {
             "currency": "KES",
@@ -347,6 +371,8 @@ def property_summary(prop: Property) -> dict[str, Any]:
         "title": prop.title,
         "category": prop.category,
         "property_type": prop.property_type,
+        "listing_type": prop.listing_type or "rent",
+        "inventory_details": prop.inventory_details,
         "status": prop.status,
         "availability_status": effective_availability(prop),
         "stored_availability_status": prop.availability_status,
@@ -497,7 +523,13 @@ def property_detail(prop: Property) -> dict[str, Any]:
             "amenities": amenity_list(prop),
             "contact": {
                 "name": _display_name(owner.name if owner else None),
-                "role": "Landlord" if owner else "Authorized representative",
+                "role": (
+                    "Seller"
+                    if owner and (prop.listing_type or "rent") == "sale"
+                    else "Landlord"
+                    if owner
+                    else "Authorized representative"
+                ),
                 "phone_masked": _mask_phone(owner.phone if owner else None),
                 "phone_verified": bool(owner and owner.phone_verified_at),
                 "member_since": owner.created_at if owner else None,
