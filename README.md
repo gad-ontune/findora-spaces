@@ -223,7 +223,7 @@ The API refuses to start when `ENVIRONMENT=production` and any of these are stil
 1. Replace `SECRET_KEY` with a long random value.
 2. Set `PUBLIC_SITE_URL`, `TRUSTED_HOSTS` and the real provider credentials in `.env`.
 3. Configure a managed PostGIS database and Redis, and set `DATABASE_URL` and `REDIS_URL`.
-4. Set real M-Pesa, SMS, email and WhatsApp credentials, plus `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` if Google Maps should replace MapLibre.
+4. Set real M-Pesa, SMS, email and WhatsApp credentials, plus `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` if Google Maps should replace MapLibre, and `GOOGLE_CLIENT_ID`/`NEXT_PUBLIC_GOOGLE_CLIENT_ID` for Google sign-in.
 5. Use S3-compatible storage or a persistent volume for uploads and back it up.
 6. Deploy with the production overlay, which disables demo seeding, debug OTPs, mock payments, auto table creation and insecure cookies, and runs multiple API workers:
 
