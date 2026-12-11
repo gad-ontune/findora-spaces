@@ -2,11 +2,15 @@ import Link from "next/link";
 import { MapPin, ShieldCheck } from "lucide-react";
 
 import { Logo } from "@/components/brand";
+import { serverFetch } from "@/lib/server-api";
+import type { ConfigPayload } from "@/lib/types";
 
 const columns = [
   {
     title: "Discover",
     links: [
+      { href: "/properties?listing_type=rent", label: "Spaces for rent" },
+      { href: "/properties?listing_type=sale", label: "Shops and buildings for sale" },
       { href: "/properties?category=residential", label: "Residential spaces" },
       { href: "/properties?category=commercial", label: "Commercial spaces" },
       { href: "/map", label: "Map search" },
@@ -14,12 +18,13 @@ const columns = [
     ],
   },
   {
-    title: "For property owners",
+    title: "For owners and sellers",
     links: [
-      { href: "/landlord", label: "List a property" },
+      { href: "/dashboard/properties/new", label: "List or sell a property" },
+      { href: "/landlord", label: "How listing works" },
       { href: "/trust", label: "Verification and trust" },
       { href: "/register?type=landlord", label: "Create a landlord account" },
-      { href: "/login", label: "Landlord sign in" },
+      { href: "/login", label: "Landlord or seller sign in" },
     ],
   },
   {
@@ -33,7 +38,10 @@ const columns = [
   },
 ];
 
-export function Footer() {
+export async function Footer() {
+  const config = await serverFetch<ConfigPayload>("/config", { revalidate: 60 });
+  const market = config?.brand.launch_market ?? "Kenya";
+
   return (
     <footer className="mt-20 border-t border-ink-900/10 bg-teal-900 text-ivory-100">
       <div className="container-page py-12 sm:py-16">
@@ -41,13 +49,13 @@ export function Footer() {
           <div>
             <Logo light />
             <p className="mt-4 max-w-sm text-sm leading-6 text-teal-100/80">
-              Rental discovery built around honest availability, visible verification and local human help.
-              Launching in Kehancha, Migori County, and designed for every town in Kenya.
+              Rental and sale discovery built around honest availability, visible verification and local human help.
+              Live in {market}, and designed for every town in Kenya.
             </p>
             <div className="mt-5 flex flex-wrap gap-2 text-xs font-medium text-teal-100/80">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-700 bg-teal-800 px-3 py-1.5">
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                Kehancha, Migori County
+                {market}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-700 bg-teal-800 px-3 py-1.5">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
