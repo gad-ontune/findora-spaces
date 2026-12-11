@@ -40,6 +40,8 @@ RESIDENTIAL_TYPES = [
     {"value": "maisonette", "label": "Maisonette", "description": "Multi-level home, often in a gated compound"},
     {"value": "bungalow", "label": "Bungalow", "description": "Single-storey detached house"},
     {"value": "shared_accommodation", "label": "Shared accommodation", "description": "A room within a shared house"},
+    {"value": "apartment_block", "label": "Apartment block", "description": "A whole building with multiple units"},
+    {"value": "rental_compound", "label": "Rental compound", "description": "Several units or houses on one compound"},
 ]
 
 COMMERCIAL_TYPES = [
@@ -52,6 +54,7 @@ COMMERCIAL_TYPES = [
     {"value": "workshop", "label": "Workshop", "description": "Light industrial or repair space"},
     {"value": "storage", "label": "Storage space", "description": "Secure storage premises"},
     {"value": "business_premises", "label": "Other business premises", "description": "Other commercial rental space"},
+    {"value": "commercial_building", "label": "Commercial building", "description": "A whole shop or commercial building for rent or sale"},
 ]
 
 ASSISTED_STEPS = [
@@ -112,9 +115,11 @@ def _fresh_public_conditions():
 def homepage(db: Session = Depends(get_db)):
     fresh = _fresh_public_conditions()
     total_available = _count(db, *fresh)
+    total_for_sale = _count(db, *fresh, Property.listing_type == "sale")
     featured = search_properties(db, featured=True, sort="featured", page_size=6)
     recent = search_properties(db, sort="newest", page_size=8)
     confirmed = search_properties(db, sort="freshness", page_size=8)
+    for_sale = search_properties(db, listing_type="sale", sort="newest", page_size=4)
 
     type_rows = db.execute(
         select(Property.category, Property.property_type, func.count(Property.id))
@@ -174,6 +179,17 @@ def homepage(db: Session = Depends(get_db)):
         for n, count in neighbourhood_rows
     ]
 
+    # The brand market follows live inventory instead of a fixed launch town.
+    if popular_towns:
+        market_counties = {t["county"] for t in popular_towns if t.get("county")}
+        top = popular_towns[0]
+        if len(market_counties) > 1:
+            market_label = "Kenya"
+        else:
+            market_label = f"{top['name']}, {top['county']}" if top.get("county") else top["name"]
+    else:
+        market_label = "Kenya"
+
     landlords = db.execute(
         select(func.count(func.distinct(Property.owner_id))).where(*fresh)
     ).scalar_one()
@@ -200,17 +216,27 @@ def homepage(db: Session = Depends(get_db)):
 
     return {
         "hero": {
-            "headline": "Find a space yourself, or let us help you find the right one.",
-            "subheadline": "Verified rental discovery and assisted property finding in Kehancha, Migori County — built to expand across Kenya.",
+            "headline": "Rent it, buy it, or let us help you find the right one.",
+            "subheadline": (
+                f"Verified rentals and properties for sale in {market_label} — with transparent prices, real availability and local assistance."
+                if market_label != "Kenya"
+                else "Verified rentals and properties for sale across Kenya — with transparent prices, real availability and local assistance."
+            ),
             "total_available": total_available,
+            "total_for_sale": total_for_sale,
             "towns_covered": towns_covered,
             "landlords": landlords,
-            "primary_action": {"label": "Browse properties", "href": "/residential"},
+            "primary_action": {"label": "Browse rentals", "href": "/residential"},
             "secondary_action": {"label": "Help me find a property", "href": "/find-for-me"},
         },
         "featured": featured["items"],
         "recently_added": recent["items"],
         "recently_confirmed": confirmed["items"],
+        "for_sale": {
+            "total_available": total_for_sale,
+            "items": for_sale["items"],
+            "href": "/properties?listing_type=sale",
+        },
         "popular_locations": popular_towns,
         "neighbourhoods": neighbourhoods,
         "residential_types": [
@@ -227,8 +253,8 @@ def homepage(db: Session = Depends(get_db)):
             "verification_note": "Every badge on a property page is backed by an independent verification record with a date and evidence reference. Phone verification does not imply ownership verification.",
         },
         "landlord_cta": {
-            "title": "List your rental property",
-            "description": "Reach genuine seekers with transparent rent, deposit and availability information. Keep your listing accurate and confirm availability regularly.",
+            "title": "List your rental — or sell a shop or building",
+            "description": "Advertise a rental, a shop with its stock, or a whole building for sale. Show what is included and your total asking price, and reach genuine seekers and buyers.",
             "href": "/landlord",
         },
         "market_snapshot": [
@@ -263,11 +289,29 @@ def public_config(db: Session = Depends(get_db)):
     towns = db.execute(
         select(Town).where(Town.is_active.is_(True)).order_by(Town.name)
     ).scalars().all()
+    market_rows = db.execute(
+        select(Town.name, County.name, func.count(Property.id))
+        .join(SubCounty, SubCounty.id == Town.sub_county_id)
+        .join(County, County.id == SubCounty.county_id)
+        .join(PropertyLocation, PropertyLocation.town_id == Town.id)
+        .join(Property, Property.id == PropertyLocation.property_id)
+        .where(*_fresh_public_conditions())
+        .group_by(Town.id, Town.name, County.name)
+        .order_by(func.count(Property.id).desc())
+    ).all()
+    market_counties = {row[1] for row in market_rows}
+    if not market_rows:
+        launch_market = "Kenya"
+    elif len(market_counties) == 1:
+        town_name, county_name, _ = market_rows[0]
+        launch_market = f"{town_name}, {county_name}" if len(market_rows) == 1 else f"{county_name} County"
+    else:
+        launch_market = "Kenya"
     return {
         "brand": {
             "name": "Findora Spaces",
-            "promise": "Find a space yourself, or let us help you find the right one.",
-            "launch_market": "Kehancha, Migori County",
+            "promise": "Rent it, buy it, or let us help you find the right one.",
+            "launch_market": launch_market,
             "currency": "KES",
         },
         "property_types": {
@@ -301,6 +345,10 @@ def public_config(db: Session = Depends(get_db)):
             for t in towns
         ],
         "filters": {
+            "listing_types": [
+                {"value": "rent", "label": "For rent"},
+                {"value": "sale", "label": "For sale"},
+            ],
             "sort_options": [
                 {"value": "newest", "label": "Newest first"},
                 {"value": "rent_low", "label": "Lowest rent"},
