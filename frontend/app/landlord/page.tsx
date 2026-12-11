@@ -23,9 +23,9 @@ import type { SubscriptionPlan } from "@/lib/types";
 import { formatKes } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "List your property",
+  title: "List, rent out or sell a property",
   description:
-    "List a home or commercial space on Findora Spaces. Reach serious seekers, show verified details and keep availability honest.",
+    "List a home, shop or whole building for rent or sale on Findora Spaces. Reach serious seekers and buyers, show verified details, inventory and honest availability.",
 };
 
 type PlansPayload = { plans: SubscriptionPlan[] };
@@ -39,18 +39,18 @@ export default async function LandlordPage() {
   return (
     <div className="container-page py-8 sm:py-12">
       <PageHeader
-        eyebrow="For landlords and property managers"
-        title="Fill your space with serious seekers"
-        description="Findora shows approved, freshly confirmed listings with a transparent Property Passport. You keep control of availability, enquiries and viewings."
+        eyebrow="For landlords, sellers and property managers"
+        title="Rent out a space, or sell the whole property"
+        description="List a rental, or sell a shop, house or entire building with one clear asking price and an honest inventory of what is included. Findora shows approved, freshly confirmed listings with a transparent Property Passport, and you keep control of availability, enquiries and viewings."
         actions={<LandlordHeaderActions />}
       />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: <BadgeCheck className="h-5 w-5" />, title: "Trust by evidence", body: "Show seekers exactly which checks are complete and which are still pending." },
-          { icon: <CalendarCheck2 className="h-5 w-5" />, title: "Honest availability", body: "Simple reconfirmation keeps stale listings out of public search." },
-          { icon: <Wallet className="h-5 w-5" />, title: "Clear costs", body: "Disclose rent, deposit and mandatory fees in one move-in cost table." },
-          { icon: <LineChart className="h-5 w-5" />, title: "Useful visibility", body: "Track views, enquiries and viewings without paying for fake boosts." },
+          { icon: <BadgeCheck className="h-5 w-5" />, title: "Trust by evidence", body: "Show seekers and buyers exactly which checks are complete and which are still pending." },
+          { icon: <CalendarCheck2 className="h-5 w-5" />, title: "Honest availability", body: "Rent it, or mark it sold. Simple reconfirmation keeps stale listings out of public search." },
+          { icon: <Wallet className="h-5 w-5" />, title: "Clear money terms", body: "Disclose rent, deposit and mandatory fees — or set one total asking price for a sale." },
+          { icon: <LineChart className="h-5 w-5" />, title: "Inventory made visible", body: "For shop and building sales, list the stock, fittings and units included before anyone visits." },
         ].map((item) => (
           <div key={item.title} className="rounded-2xl border border-ink-900/10 bg-white p-5">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">{item.icon}</span>
@@ -64,17 +64,17 @@ export default async function LandlordPage() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-600">How listing works</p>
           <h2 id="listing-steps" className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink-900">
-            From draft to genuine availability
+            From draft to a genuine rent or sale
           </h2>
           <ol className="mt-5 space-y-3">
             {[
               {
                 title: "Create your account and verify your phone",
-                body: "Landlord and property manager accounts are reviewed before listing access is enabled.",
+                body: "Landlord, seller and property manager accounts are reviewed before listing access is enabled.",
               },
               {
-                title: "Add the property with honest details",
-                body: "Location, rent, deposit, fees, amenities and photos. Mark which details you can evidence.",
+                title: "Add the property, terms and what is included",
+                body: "Location, rent or total asking price, deposit, fees, amenities and photos. For a shop or whole-building sale, list the stock, fittings and units included.",
               },
               {
                 title: "Submit for moderation",
@@ -85,12 +85,12 @@ export default async function LandlordPage() {
                 body: "Identity, ownership or authority, inspection and availability checks are recorded separately with evidence.",
               },
               {
-                title: "Keep availability fresh",
-                body: "Reconfirm availability inside the freshness window. If you forget, the listing is hidden rather than shown as stale.",
+                title: "Keep rent and sale availability fresh",
+                body: "Reconfirm availability inside the freshness window. If it is taken or sold, say so; if you forget, the listing is hidden rather than shown as stale.",
               },
               {
                 title: "Respond to genuine enquiries",
-                body: "Manage enquiries and viewing requests from your dashboard. Never ask for money before a viewing.",
+                body: "Manage viewing and purchase enquiries from your dashboard. Never ask for money before a viewing or a written sale agreement.",
               },
             ].map((step, index) => (
               <li key={step.title} className="flex gap-4 rounded-2xl border border-ink-900/10 bg-white p-4">
@@ -114,11 +114,11 @@ export default async function LandlordPage() {
             </h2>
             <ul className="mt-3 space-y-2 text-sm leading-6 text-teal-900/85">
               {[
-                "You are the owner or are authorised to let the property.",
-                "Photos and details are current and not misleading.",
-                "Rent, deposit and mandatory fees are fully disclosed.",
-                "Availability is reconfirmed when requested.",
-                "You respond to enquiries honestly and do not demand money before viewing.",
+                "You are the owner or are authorised to let or sell the property.",
+                "Photos, inventory and details are current and not misleading.",
+                "Rent, deposit, asking price and mandatory fees are fully disclosed.",
+                "Availability, or sold status, is reconfirmed when requested.",
+                "You respond honestly and never demand money before a viewing or written sale agreement.",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
@@ -151,8 +151,8 @@ export default async function LandlordPage() {
           Simple options, no invented boosts
         </h2>
         <p className="mt-1.5 max-w-2xl text-sm leading-6 text-ink-500">
-          Basic listing and moderation are free. Optional featured placement is clearly labelled and never bypasses
-          approval or availability checks. Prices below come from the live platform settings.
+          Basic rental and sale listings, plus moderation, are free. Optional featured placement is clearly labelled
+          and never bypasses approval or availability checks. Prices below come from the live platform settings.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {plans.map((plan) => (
@@ -202,16 +202,20 @@ export default async function LandlordPage() {
           <div className="mt-4 space-y-3">
             {[
               {
+                q: "Can I sell a shop, house or whole building?",
+                a: "Yes. Choose “Sell” when adding a listing, set one total asking price and describe everything included — stock, fittings, fixtures and all units in the building. Buyers see that inventory before they enquire.",
+              },
+              {
                 q: "Can I list a property before it is verified?",
                 a: "You can create a draft and submit it. Public visibility still requires moderation approval and fresh availability. Verification checks are shown separately and are not faked.",
               },
               {
                 q: "Who can see my phone number?",
-                a: "Public pages show a masked number. A seeker who sends an enquiry shares their contact details with the authorised property team so you can respond.",
+                a: "Public pages show a masked number. A seeker or buyer who sends an enquiry shares their contact details with the authorised property team so you can respond.",
               },
               {
                 q: "How often must I reconfirm availability?",
-                a: "Inside the platform freshness window. Your dashboard shows when the listing needs reconfirmation; after that it is hidden from public search.",
+                a: "Inside the platform freshness window. Your dashboard shows when a rental or sale listing needs reconfirmation; after that it is hidden from public search. Mark it rented or sold as soon as it is taken.",
               },
               {
                 q: "Can a property manager help me?",
