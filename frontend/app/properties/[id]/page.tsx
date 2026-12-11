@@ -67,8 +67,8 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(", ");
   return {
-    title: `${property.title} — ${formatKes(property.rent_amount)}/month`,
-    description: `${propertyTypeLabel(property.property_type)} in ${location}. ${property.description.slice(0, 150)}`,
+    title: `${property.title} — ${formatKes(property.rent_amount)}${property.listing_type === "sale" ? "" : "/month"}`,
+    description: `${propertyTypeLabel(property.property_type)} ${property.listing_type === "sale" ? "for sale" : "for rent"} in ${location}. ${property.description.slice(0, 150)}`,
     robots: { index: true, follow: true },
   };
 }
@@ -118,6 +118,7 @@ export default async function PropertyDetailPage({
   const confirmedDays = daysAgo(property.last_confirmed_available_at);
   const place = [location.neighbourhood, location.town].filter(Boolean).join(", ");
   const isCommercial = property.category === "commercial";
+  const isForSale = property.listing_type === "sale";
   const moveIn = property.move_in_cost;
   const verifiedChecks = property.verification.checks.filter((check) => check.status === "verified");
   const outstandingChecks = property.verification.checks.filter((check) => check.status !== "verified");
@@ -148,12 +149,19 @@ export default async function PropertyDetailPage({
 
   const visibleDetails = details.filter((detail) => detail.value !== null && detail.value !== undefined && detail.value !== "");
 
-  const safetyPoints = [
-    "View the property in person, or ask Findora to arrange a trusted local partner, before paying anything.",
-    "Confirm the person showing you the property is the owner or is authorised to let it.",
-    "Never send a deposit to a mobile number that does not match the authorised contact on this listing.",
-    "Get a written agreement showing rent, deposit, fees and the payment schedule before you pay.",
-  ];
+  const safetyPoints = isForSale
+    ? [
+        "View the property and everything included in the sale before paying anything.",
+        "Confirm the seller is the owner or is legally authorised to sell, and check the title or lease position.",
+        "Have a qualified advocate or land officer review the sale agreement, title and any outstanding rates.",
+        "Agree the stock, fittings and handover inventory in writing, then count them on handover day.",
+      ]
+    : [
+        "View the property in person, or ask Findora to arrange a trusted local partner, before paying anything.",
+        "Confirm the person showing you the property is the owner or is authorised to let it.",
+        "Never send a deposit to a mobile number that does not match the authorised contact on this listing.",
+        "Get a written agreement showing rent, deposit, fees and the payment schedule before you pay.",
+      ];
 
   return (
     <div className="container-page py-6 sm:py-8">
@@ -185,13 +193,18 @@ export default async function PropertyDetailPage({
           <PropertyGallery media={property.media} title={property.title} />
 
           <div className="mt-6 flex flex-wrap items-center gap-2">
+            <Badge tone={isForSale ? "terracotta" : "teal"}>
+              {isForSale ? "For sale" : "For rent"}
+            </Badge>
             {property.is_featured ? <Badge tone="sand">Featured</Badge> : null}
             <Badge tone={property.verification.level === "strong" ? "green" : property.verification.level === "moderate" ? "teal" : "slate"}>
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               {property.verification.summary}
             </Badge>
             <Badge tone={property.is_fresh ? "green" : "amber"} dot>
-              {availabilityLabel(property.availability_status, property.is_fresh)}
+              {isForSale && property.is_fresh
+                ? "Available to buy"
+                : availabilityLabel(property.availability_status, property.is_fresh)}
             </Badge>
             <Badge tone={isCommercial ? "teal" : "sage"}>
               {isCommercial ? "Commercial" : "Residential"}
@@ -218,15 +231,30 @@ export default async function PropertyDetailPage({
 
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-ink-900/10 bg-white p-5 shadow-card">
             <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-400">
+                {isForSale ? "Total asking price" : "Advertised rent"}
+              </p>
               <p className="font-display text-3xl font-extrabold tracking-tight text-ink-900">
                 {formatKes(property.rent_amount)}
-                <span className="ml-1.5 text-sm font-medium text-ink-400">
-                  /{property.rent_period === "monthly" ? "month" : titleize(property.rent_period)}
-                </span>
+                {isForSale ? (
+                  <span className="ml-1.5 text-sm font-medium text-ink-400">for the whole property</span>
+                ) : (
+                  <span className="ml-1.5 text-sm font-medium text-ink-400">
+                    /{property.rent_period === "monthly" ? "month" : titleize(property.rent_period)}
+                  </span>
+                )}
               </p>
               <p className="mt-1 text-xs text-ink-500">
-                {property.deposit_amount ? `${formatKes(property.deposit_amount)} deposit` : "Deposit not disclosed"}
-                {moveIn.disclosed ? ` · ${formatKes(moveIn.initial_total)} total move-in` : ""}
+                {isForSale ? (
+                  property.inventory_details
+                    ? "Includes the items and stock described below."
+                    : "Ask the seller what is included before paying."
+                ) : (
+                  <>
+                    {property.deposit_amount ? `${formatKes(property.deposit_amount)} deposit` : "Deposit not disclosed"}
+                    {moveIn.disclosed ? ` · ${formatKes(moveIn.initial_total)} total move-in` : ""}
+                  </>
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -264,6 +292,24 @@ export default async function PropertyDetailPage({
             <p className="prose-findora mt-3 whitespace-pre-line">{property.description}</p>
           </section>
 
+          {isForSale && property.inventory_details ? (
+            <section className="mt-8 overflow-hidden rounded-3xl border border-terracotta-200 bg-gradient-to-br from-sand-100 via-ivory-50 to-teal-50">
+              <div className="border-b border-terracotta-200/70 px-5 py-4 sm:px-6">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-terracotta-700">Included in the sale</p>
+                <h2 className="mt-1 font-display text-xl font-bold text-ink-900">
+                  What the buyer gets with this property
+                </h2>
+              </div>
+              <div className="px-5 py-5 sm:px-6">
+                <p className="whitespace-pre-line text-sm leading-7 text-ink-700">{property.inventory_details}</p>
+                <p className="mt-4 rounded-xl border border-terracotta-200 bg-white/70 px-3.5 py-3 text-xs leading-5 text-ink-600">
+                  Stock, fittings and handover items should be counted and listed in the sale agreement. Ask the seller
+                  for a written inventory and confirm everything on handover day.
+                </p>
+              </div>
+            </section>
+          ) : null}
+
           {/* Key details */}
           <section className="mt-8" aria-labelledby="details-heading">
             <h2 id="details-heading" className="font-display text-xl font-bold text-ink-900">
@@ -277,11 +323,17 @@ export default async function PropertyDetailPage({
                 </div>
               ))}
               <div className="rounded-xl border border-ink-900/10 bg-white p-3.5">
+                <dt className="text-[12px] font-semibold uppercase tracking-wide text-ink-400">Listing type</dt>
+                <dd className="mt-1 text-sm font-semibold text-ink-800">{isForSale ? "For sale" : "For rent"}</dd>
+              </div>
+              <div className="rounded-xl border border-ink-900/10 bg-white p-3.5">
                 <dt className="text-[12px] font-semibold uppercase tracking-wide text-ink-400">Reference</dt>
                 <dd className="mt-1 text-sm font-semibold text-ink-800">{property.reference}</dd>
               </div>
               <div className="rounded-xl border border-ink-900/10 bg-white p-3.5">
-                <dt className="text-[12px] font-semibold uppercase tracking-wide text-ink-400">Available from</dt>
+                <dt className="text-[12px] font-semibold uppercase tracking-wide text-ink-400">
+                  {isForSale ? "Handover" : "Available from"}
+                </dt>
                 <dd className="mt-1 text-sm font-semibold text-ink-800">
                   {property.terms.available_from ? formatDate(property.terms.available_from) : "Now, subject to confirmation"}
                 </dd>
@@ -340,18 +392,21 @@ export default async function PropertyDetailPage({
             </section>
           ) : null}
 
-          {/* Move-in costs */}
+          {/* Price / move-in costs */}
           <section className="mt-8" aria-labelledby="costs-heading">
             <h2 id="costs-heading" className="font-display text-xl font-bold text-ink-900">
-              Move-in costs
+              {isForSale ? "Price and payment" : "Move-in costs"}
             </h2>
             <p className="mt-1 text-sm leading-6 text-ink-500">
-              The figures below come from the property team. Confirm them in writing before paying. Findora does not
-              collect rent or deposits for listings.
+              {isForSale
+                ? "The asking price below comes from the seller. Confirm what is included, the payment stages and the handover date in a written sale agreement before paying."
+                : "The figures below come from the property team. Confirm them in writing before paying. Findora does not collect rent or deposits for listings."}
             </p>
             <div className="mt-3 overflow-hidden rounded-2xl border border-ink-900/10 bg-white">
               <table className="w-full text-left text-sm">
-                <caption className="sr-only">Disclosed move-in costs for this property</caption>
+                <caption className="sr-only">
+                  {isForSale ? "Disclosed sale price for this property" : "Disclosed move-in costs for this property"}
+                </caption>
                 <tbody className="divide-y divide-ink-900/10">
                   {moveIn.line_items.map((item) => (
                     <tr key={`${item.label}-${item.amount}`}>
@@ -360,7 +415,9 @@ export default async function PropertyDetailPage({
                     </tr>
                   ))}
                   <tr className="bg-ivory-100">
-                    <th scope="row" className="px-4 py-3 font-semibold text-ink-800">Initial total</th>
+                    <th scope="row" className="px-4 py-3 font-semibold text-ink-800">
+                      {isForSale ? "Total asking price" : "Initial total"}
+                    </th>
                     <td className="px-4 py-3 text-right font-display text-base font-bold text-teal-800">{formatKes(moveIn.initial_total)}</td>
                   </tr>
                 </tbody>
@@ -371,8 +428,9 @@ export default async function PropertyDetailPage({
             </div>
             {!moveIn.disclosed ? (
               <InlineNote tone="warning">
-                Some mandatory costs have not been disclosed. Ask the property team for a full written breakdown before
-                you commit.
+                {isForSale
+                  ? "The seller has not disclosed the full asking price. Ask for a written breakdown before you commit."
+                  : "Some mandatory costs have not been disclosed. Ask the property team for a full written breakdown before you commit."}
               </InlineNote>
             ) : null}
           </section>
@@ -393,6 +451,7 @@ export default async function PropertyDetailPage({
                       id: property.id,
                       title: property.title,
                       rent: property.rent_amount,
+                      listing_type: property.listing_type,
                       latitude: location.latitude,
                       longitude: location.longitude,
                       href: `/properties/${property.id}`,
@@ -586,7 +645,7 @@ export default async function PropertyDetailPage({
 
         {/* Sidebar */}
         <aside className="space-y-4 lg:sticky lg:top-24">
-          <div className="rounded-2xl border border-ink-900/10 bg-white p-5 shadow-card">
+          <div className="glass-panel rounded-2xl p-5">
             <div className="flex items-center gap-3 border-b border-ink-900/10 pb-4">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 font-display text-sm font-bold text-white">
                 {property.contact.name
@@ -623,7 +682,11 @@ export default async function PropertyDetailPage({
             </div>
 
             <div className="mt-4">
-              <ContactActions propertyId={property.id} propertyTitle={property.title} />
+              <ContactActions
+                propertyId={property.id}
+                propertyTitle={property.title}
+                listingType={property.listing_type}
+              />
             </div>
 
             <p className="mt-4 rounded-xl bg-ivory-100 px-3.5 py-3 text-xs leading-5 text-ink-500">
@@ -631,7 +694,7 @@ export default async function PropertyDetailPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-ink-900/10 bg-white p-5">
+          <div className="glass-panel rounded-2xl p-5">
             <h2 className="font-display text-base font-bold text-ink-900">Verification at a glance</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {verifiedChecks.slice(0, 6).map((check) => (
@@ -675,7 +738,7 @@ export default async function PropertyDetailPage({
             eyebrow="Keep looking"
             title="Similar freshly confirmed spaces"
             description="These listings also passed moderation and the availability freshness check."
-            href={`/properties?category=${property.category}&town_id=${location.town_id}`}
+            href={`/properties?category=${property.category}&listing_type=${property.listing_type}&town_id=${location.town_id}`}
             hrefLabel="Browse more"
           />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
