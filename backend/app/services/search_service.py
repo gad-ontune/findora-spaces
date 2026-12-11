@@ -50,6 +50,7 @@ def search_properties(
     db: Session,
     *,
     category: str | None = None,
+    listing_type: str | None = None,
     county: str | None = None,
     county_id: str | None = None,
     town: str | None = None,
@@ -99,6 +100,8 @@ def search_properties(
 
     if category:
         conditions.append(Property.category == category)
+    if listing_type in {"rent", "sale"}:
+        conditions.append(Property.listing_type == listing_type)
     if county_id:
         try:
             cid = uuid.UUID(county_id)
@@ -299,13 +302,18 @@ def search_properties(
         .join(Property, Property.id == RentalTerm.property_id)
         .where(*conditions)
     ).one()
+    listing_rows = db.execute(
+        select(Property.listing_type, func.count(Property.id))
+        .where(*conditions)
+        .group_by(Property.listing_type)
+    ).all()
 
     empty_state = None
     if total == 0:
         empty_state = {
             "message": "No properties match all of your filters.",
             "suggestions": [
-                "Increase your maximum rent",
+                "Increase your maximum rent or purchase budget",
                 "Remove one or more amenities",
                 "Try a nearby neighbourhood or landmark",
                 "Request an assisted search from our local team",
@@ -325,6 +333,9 @@ def search_properties(
         },
         "facets": {
             "property_types": [{"value": row[0], "count": row[1]} for row in type_rows],
+            "listing_types": [
+                {"value": value or "rent", "count": count} for value, count in listing_rows
+            ],
             "rent_min": float(price_row[0]) if price_row[0] is not None else None,
             "rent_max": float(price_row[1]) if price_row[1] is not None else None,
         },
