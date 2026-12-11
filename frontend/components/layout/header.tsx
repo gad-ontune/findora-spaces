@@ -19,7 +19,6 @@ import {
 import { Logo } from "@/components/brand";
 import { MobileServiceDrawer } from "@/components/layout/mobile-drawer";
 import { useAuth } from "@/components/providers";
-import { LinkButton } from "@/components/ui/button";
 import { cn, initials } from "@/lib/utils";
 
 const NAV = [
@@ -80,9 +79,9 @@ export function Header() {
       : "Seeker";
 
   return (
-    <header className="glass-topbar sticky top-0 z-50 border-b border-white/60">
+    <header className="glass-topbar sticky top-0 z-50 border-b border-white/10">
       <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Logo />
+        <Logo light />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
           {NAV.map((item) => {
@@ -96,7 +95,9 @@ export function Header() {
                 href={item.href}
                 className={cn(
                   "rounded-lg px-3 py-2 text-sm font-medium transition",
-                  active ? "bg-teal-50 text-teal-800" : "text-ink-600 hover:bg-ink-900/5 hover:text-ink-900",
+                  active
+                    ? "bg-white/15 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                    : "text-teal-100/85 hover:bg-white/10 hover:text-white",
                 )}
               >
                 {item.label}
@@ -108,27 +109,27 @@ export function Header() {
         <div className="hidden items-center gap-2 lg:flex">
           <Link
             href="/properties"
-            className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-900/5 hover:text-ink-800"
+            className="rounded-lg p-2 text-teal-100/80 transition hover:bg-white/10 hover:text-white"
             aria-label="Search properties"
           >
             <Search className="h-5 w-5" aria-hidden="true" />
           </Link>
           {loading ? (
-            <div className="h-10 w-28 animate-pulse rounded-xl bg-ink-100" aria-hidden="true" />
+            <div className="h-10 w-28 animate-pulse rounded-xl bg-white/15" aria-hidden="true" />
           ) : user ? (
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
-                className="flex items-center gap-2 rounded-xl border border-ink-900/10 bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold text-ink-700 transition hover:border-teal-600/30"
+                className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 py-1.5 pl-1.5 pr-3 text-sm font-semibold text-ivory-50 transition hover:bg-white/15"
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-xs font-bold text-ivory-50">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ivory-50 text-xs font-bold text-teal-900">
                   {initials(user.name)}
                 </span>
                 <span className="max-w-28 truncate">{user.name.split(" ")[0]}</span>
-                <ChevronDown className="h-4 w-4 text-ink-400" aria-hidden="true" />
+                <ChevronDown className="h-4 w-4 text-teal-200" aria-hidden="true" />
               </button>
               {menuOpen ? (
                 <div
@@ -169,19 +170,25 @@ export function Header() {
             </div>
           ) : (
             <>
-              <LinkButton href="/login" variant="ghost" size="sm">
+              <Link
+                href="/login"
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-ivory-50 transition hover:bg-white/10"
+              >
                 Sign in
-              </LinkButton>
-              <LinkButton href="/register" size="sm">
+              </Link>
+              <Link
+                href="/register"
+                className="rounded-xl bg-ivory-50 px-3.5 py-2 text-sm font-semibold text-teal-900 shadow-sm transition hover:bg-ivory-100"
+              >
                 Create account
-              </LinkButton>
+              </Link>
             </>
           )}
         </div>
 
         <button
           type="button"
-          className="neu-button flex h-11 w-11 items-center justify-center rounded-xl border border-white/80 bg-white/75 text-ink-600 transition hover:text-teal-800 lg:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-ivory-50 transition hover:bg-white/15 lg:hidden"
           onClick={() => setMobileOpen(true)}
           aria-expanded={mobileOpen}
           aria-controls="mobile-navigation"
