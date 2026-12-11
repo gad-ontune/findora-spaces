@@ -1,0 +1,43 @@
+# Production overlay.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# It turns off development shortcuts (demo seeding, debug OTPs, mock payments,
+# auto table creation, insecure cookies) and runs the API with multiple workers.
+# Set the real secrets and URLs in .env first; the API refuses to boot with
+# development-grade values when ENVIRONMENT=production.
+x-production-env: &production-env
+  ENVIRONMENT: production
+  DEBUG: "false"
+  COOKIE_SECURE: "true"
+  OTP_DEBUG: "false"
+  MPESA_MOCK: "false"
+  AUTO_CREATE_TABLES: "false"
+  FRONTEND_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+  CORS_ORIGINS: ${PUBLIC_SITE_URL:-http://localhost:3000}
+
+services:
+  api:
+    environment:
+      <<: *production-env
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-}
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000
+             --workers $${WEB_CONCURRENCY:-2}
+             --proxy-headers --forwarded-allow-ips=*"
+
+  worker:
+    environment:
+      <<: *production-env
+
+  beat:
+    environment:
+      <<: *production-env
+
+  frontend:
+    environment:
+      BACKEND_URL: http://api:8000
+      NEXT_PUBLIC_API_BASE: /api/v1
+      NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
