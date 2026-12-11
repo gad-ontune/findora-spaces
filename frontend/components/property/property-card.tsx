@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BedDouble, Bath, MapPin, ShieldCheck, Store, Trees, CalendarCheck2 } from "lucide-react";
+import { BedDouble, Bath, MapPin, PackageOpen, ShieldCheck, Store, Trees, CalendarCheck2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import type { PropertySummary } from "@/lib/types";
@@ -55,6 +55,7 @@ export function PropertyCard({
             </div>
           )}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+            {property.listing_type === "sale" ? <Badge tone="terracotta">For sale</Badge> : null}
             {property.is_featured ? <Badge tone="sand">Featured</Badge> : null}
             {property.verification.level === "strong" ? (
               <Badge tone="green">
@@ -80,14 +81,20 @@ export function PropertyCard({
           <div className="min-w-0">
             <p className="font-display text-xl font-bold tracking-tight text-ink-900">
               {formatKes(property.rent_amount)}
-              <span className="ml-1 text-sm font-medium text-ink-500">
-                /{property.rent_period === "monthly" ? "month" : titleize(property.rent_period)}
-              </span>
+              {property.listing_type !== "sale" ? (
+                <span className="ml-1 text-sm font-medium text-ink-500">
+                  /{property.rent_period === "monthly" ? "month" : titleize(property.rent_period)}
+                </span>
+              ) : (
+                <span className="ml-1 text-sm font-medium text-ink-500">total</span>
+              )}
             </p>
             <p className="mt-0.5 text-sm text-ink-500">
-              {property.deposit_amount
-                ? `${formatKes(property.deposit_amount)} deposit`
-                : "Deposit not disclosed"}
+              {property.listing_type === "sale"
+                ? "Whole-property asking price"
+                : property.deposit_amount
+                  ? `${formatKes(property.deposit_amount)} deposit`
+                  : "Deposit not disclosed"}
             </p>
           </div>
           <Badge tone={property.category === "commercial" ? "teal" : "sage"}>
@@ -124,6 +131,13 @@ export function PropertyCard({
           {property.furnishing ? <span>{titleize(property.furnishing)}</span> : null}
         </div>
 
+        {property.listing_type === "sale" && property.inventory_details ? (
+          <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-sand-100 px-3 py-2 text-xs leading-5 text-ink-700">
+            <PackageOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-terracotta-600" aria-hidden="true" />
+            <span className="line-clamp-2">{property.inventory_details}</span>
+          </p>
+        ) : null}
+
         <div className="mt-3 flex items-center justify-between gap-2">
           <span
             className={cn(
@@ -134,7 +148,11 @@ export function PropertyCard({
             )}
           >
             <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
-            {availabilityLabel(property.availability_status, property.is_fresh)}
+            {property.listing_type === "sale"
+              ? property.is_fresh
+                ? "Available to buy"
+                : "Sale availability needs reconfirmation"
+              : availabilityLabel(property.availability_status, property.is_fresh)}
           </span>
           <span className="text-sm font-medium text-ink-500">
             {property.verification.verified_count}/{property.verification.checks.length || 8} checks
