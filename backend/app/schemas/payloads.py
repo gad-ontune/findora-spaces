@@ -56,13 +56,24 @@ class RegisterIn(StrictModel):
 
 
 class LoginIn(StrictModel):
-    phone: str = Field(min_length=9, max_length=20)
+    phone: str | None = Field(default=None, min_length=9, max_length=20)
+    email: EmailStr | None = None
     password: str = Field(min_length=1, max_length=128)
+
+    @model_validator(mode="after")
+    def identifier_present(self) -> "LoginIn":
+        if not self.phone and not self.email:
+            raise ValueError("Enter your phone number or email")
+        return self
 
     @field_validator("phone")
     @classmethod
-    def phone_valid(cls, value: str) -> str:
-        return normalize_phone(value)
+    def phone_valid(cls, value: str | None) -> str | None:
+        return normalize_phone(value) if value else value
+
+
+class GoogleLoginIn(StrictModel):
+    credential: str = Field(min_length=20, max_length=8192)
 
 
 class VerifyPhoneIn(StrictModel):

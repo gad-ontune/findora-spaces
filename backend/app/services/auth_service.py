@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.bootstrap import ensure_rbac
@@ -22,6 +22,7 @@ from app.core.security import (
     verify_otp,
     verify_password,
 )
+from app.integrations.google import verify_google_id_token
 from app.integrations.messaging import send_sms
 from app.models import (
     AccountSecurityEvent,
@@ -39,6 +40,14 @@ def user_by_phone(db: Session, phone: str) -> User | None:
     return db.execute(
         select(User)
         .where(User.phone == phone)
+        .options(selectinload(User.roles).selectinload(Role.permissions))
+    ).scalar_one_or_none()
+
+
+def user_by_email(db: Session, email: str) -> User | None:
+    return db.execute(
+        select(User)
+        .where(func.lower(User.email) == email.strip().lower())
         .options(selectinload(User.roles).selectinload(Role.permissions))
     ).scalar_one_or_none()
 
@@ -136,11 +145,14 @@ def create_session(db: Session, user: User, request: Request | None = None) -> t
 
 
 def login(db: Session, payload: LoginIn, request: Request | None = None) -> tuple[User, UserSession, str, str]:
-    user = user_by_phone(db, payload.phone)
+    if payload.phone:
+        user = user_by_phone(db, payload.phone)
+    else:
+        user = user_by_email(db, str(payload.email or ""))
     if user is None:
-        _record_event(db, None, "login.failed_unknown_phone", request)
+        _record_event(db, None, "login.failed_unknown_identifier", request)
         db.commit()
-        raise Unauthorized("Phone number or password is incorrect.")
+        raise Unauthorized("Phone number, email or password is incorrect.")
     now = utcnow()
     if user.locked_until and user.locked_until > now:
         raise Forbidden("This account is temporarily locked. Try again later.", code="account_locked")
@@ -155,11 +167,50 @@ def login(db: Session, payload: LoginIn, request: Request | None = None) -> tupl
         else:
             _record_event(db, user, "login.failed", request)
         db.commit()
-        raise Unauthorized("Phone number or password is incorrect.")
+        raise Unauthorized("Phone number, email or password is incorrect.")
     user.failed_login_attempts = 0
     user.locked_until = None
     user.last_login_at = now
     _record_event(db, user, "login.success", request)
+    session, token, csrf = create_session(db, user, request)
+    db.commit()
+    db.refresh(user)
+    return user, session, token, csrf
+
+
+def google_login(
+    db: Session, credential: str, request: Request | None = None
+) -> tuple[User, UserSession, str, str]:
+    """Sign in with a Google ID token.
+
+    Google only proves ownership of the email address. The account itself is
+    still matched to an existing Findora account by that email, so a Google
+    login can never create a phone-less account or bypass verification.
+    """
+    if not settings.google_client_id:
+        raise ValidationError(
+            "Google sign-in is not configured on this deployment.", code="google_not_configured"
+        )
+    identity = verify_google_id_token(credential)
+    email = str(identity.get("email") or "").strip().lower()
+    user = user_by_email(db, email) if email else None
+    if user is None:
+        _record_event(db, None, "login.google_unlinked", request, details=email)
+        db.commit()
+        raise Unauthorized(
+            "No Findora account uses this Google email. Sign in with your phone number, "
+            "then add this email in Profile and security.",
+            code="google_account_not_found",
+        )
+    now = utcnow()
+    if user.locked_until and user.locked_until > now:
+        raise Forbidden("This account is temporarily locked. Try again later.", code="account_locked")
+    if user.status != "active":
+        raise Forbidden("This account is not active. Contact support.", code="account_inactive")
+    if not user.is_email_verified:
+        user.is_email_verified = True
+    user.last_login_at = now
+    _record_event(db, user, "login.google", request)
     session, token, csrf = create_session(db, user, request)
     db.commit()
     db.refresh(user)

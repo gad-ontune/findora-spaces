@@ -10,13 +10,14 @@ from app.core.exceptions import Unauthorized
 from app.core.rate_limit import RateLimiter
 from app.core.security import utcnow
 from app.models import User, UserSession
-from app.schemas.payloads import LoginIn, RegisterIn, ResendOtpIn, VerifyPhoneIn
+from app.schemas.payloads import GoogleLoginIn, LoginIn, RegisterIn, ResendOtpIn, VerifyPhoneIn
 from app.services import auth_service
 from app.services.serializers import user_payload
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 login_limiter = RateLimiter("login", 10, 60)
+google_limiter = RateLimiter("google-login", 10, 60)
 register_limiter = RateLimiter("register", 8, 300)
 otp_limiter = RateLimiter("otp", 6, 300)
 verify_limiter = RateLimiter("verify", 12, 300)
@@ -67,8 +68,21 @@ def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db
 
 @router.post("/login")
 def login(payload: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
-    login_limiter.hit(f"{_client(request)}:{payload.phone}")
+    login_limiter.hit(f"{_client(request)}:{payload.phone or payload.email}")
     user, session, token, csrf = auth_service.login(db, payload, request)
+    set_auth_cookies(response, token, csrf)
+    return {"user": user_payload(user, self_view=True)}
+
+
+@router.post("/google")
+def google_login(
+    payload: GoogleLoginIn,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    google_limiter.hit(_client(request))
+    user, session, token, csrf = auth_service.google_login(db, payload.credential, request)
     set_auth_cookies(response, token, csrf)
     return {"user": user_payload(user, self_view=True)}
 

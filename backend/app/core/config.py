@@ -45,6 +45,7 @@ class Settings(BaseSettings):
 
     map_tile_style_url: str = "https://tiles.openfreemap.org/styles/liberty"
     geocoding_provider_url: str = "https://nominatim.openstreetmap.org"
+    google_client_id: str = ""
 
     mpesa_env: str = "sandbox"
     mpesa_consumer_key: str = ""
