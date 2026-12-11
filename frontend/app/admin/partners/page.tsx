@@ -191,7 +191,7 @@ export default function AdminPartnersPage() {
 
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-400">
                 <span className="inline-flex items-center gap-1">
-                  <Star className="h-3 w-3 text-amber-600" aria-hidden="true" />
+                  <Star className="h-3 w-3 text-teal-600" aria-hidden="true" />
                   {partner.rating !== null ? `${partner.rating.toFixed(1)} rating` : "No rating yet"}
                 </span>
                 <span>

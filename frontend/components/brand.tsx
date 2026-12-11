@@ -31,7 +31,7 @@ export function LogoMark({ className, light }: { className?: string; light?: boo
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="27.8" cy="13.2" r="3.2" fill={light ? "#217083" : "#C26A4A"} />
+      <circle cx="27.8" cy="13.2" r="3.2" fill={light ? "#217083" : "#AE5C7F"} />
     </svg>
   );
 }

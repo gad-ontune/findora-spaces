@@ -29,12 +29,14 @@ const config: Config = {
           300: "#E1E8E9",
           400: "#D0DADC",
         },
+        // Neutral stone used for notes and status surfaces (kept cool so
+        // the palette stays in the teal family).
         sand: {
-          100: "#F5EEDF",
-          200: "#EADCC1",
-          300: "#DCC6A0",
-          400: "#C9AA78",
-          500: "#B08C57",
+          100: "#EEF1F4",
+          200: "#E3E8ED",
+          300: "#CFD7DF",
+          400: "#B2BEC9",
+          500: "#94A2AE",
         },
         sage: {
           100: "#EDF2EA",
@@ -44,15 +46,17 @@ const config: Config = {
           500: "#8AA584",
           600: "#6C8766",
         },
+        // The accent token is a plum-berry, not orange. The key keeps its
+        // historical name so every existing class picks up the new hue.
         terracotta: {
-          100: "#F8E9E2",
-          200: "#F0D2C5",
-          300: "#E2AC96",
-          400: "#D18768",
-          500: "#C26A4A",
-          600: "#A75338",
-          700: "#85412C",
-          800: "#6B3324",
+          100: "#F7E9EF",
+          200: "#EFD2DE",
+          300: "#DFA9BE",
+          400: "#C97F9D",
+          500: "#AE5C7F",
+          600: "#924866",
+          700: "#75374F",
+          800: "#5A2A3D",
         },
         ink: {
           50: "#F5F7F8",

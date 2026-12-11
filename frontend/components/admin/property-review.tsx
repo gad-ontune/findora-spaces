@@ -175,7 +175,7 @@ export function PropertyReviewModal({
           {duplicates.length ? (
             <div className="rounded-xl border border-sand-300 bg-sand-100 p-3.5">
               <p className="flex items-center gap-1.5 text-xs font-bold text-ink-700">
-                <AlertTriangle className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                <AlertTriangle className="h-4 w-4 text-terracotta-600" aria-hidden="true" />
                 Possible duplicate listings
               </p>
               <ul className="mt-2 space-y-1.5">

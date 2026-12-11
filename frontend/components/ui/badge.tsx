@@ -6,7 +6,7 @@ type Tone = "green" | "amber" | "red" | "slate" | "teal" | "sand" | "sage" | "te
 
 const tones: Record<Tone, string> = {
   green: "border-teal-200 bg-teal-50 text-teal-800",
-  amber: "border-sand-300 bg-sand-100 text-amber-900",
+  amber: "border-sand-300 bg-sand-100 text-ink-800",
   red: "border-terracotta-200 bg-terracotta-100 text-terracotta-800",
   slate: "border-ink-200 bg-ink-50 text-ink-600",
   teal: "border-teal-300 bg-teal-100 text-teal-900",

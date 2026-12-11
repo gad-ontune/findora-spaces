@@ -687,7 +687,7 @@ export default function AdminRequestDetailPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-semibold text-ink-800">
                         {message.sender_name}
-                        {message.is_internal ? <span className="ml-1.5 text-[11px] text-amber-800">internal</span> : null}
+                        {message.is_internal ? <span className="ml-1.5 text-[11px] text-ink-500">internal</span> : null}
                       </p>
                       <p className="text-[12px] text-ink-400">{formatDateTime(message.created_at)}</p>
                     </div>

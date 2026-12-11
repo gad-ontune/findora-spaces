@@ -50,7 +50,7 @@ function loadGoogleMaps(apiKey: string): Promise<typeof google> {
 }
 
 function pinIcon(g: typeof google, featured?: boolean): google.maps.Icon {
-  const fill = featured ? "#C26A4A" : "#05161A";
+  const fill = featured ? "#AE5C7F" : "#05161A";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="${fill}" stroke="#ffffff" stroke-width="3"/><path d="M11 18.5 18 12l7 6.5M13 17.5V25h10v-7.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,

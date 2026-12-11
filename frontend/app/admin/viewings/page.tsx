@@ -303,7 +303,7 @@ export default function AdminViewingsPage() {
                         </div>
                         {feedback.rating !== null ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-600">
-                            <Star className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+                            <Star className="h-3.5 w-3.5 text-teal-600" aria-hidden="true" />
                             {feedback.rating}/5
                           </span>
                         ) : null}
