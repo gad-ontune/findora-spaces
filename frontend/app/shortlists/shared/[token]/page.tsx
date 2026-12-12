@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Lock, MessageSquare, Users } from "lucide-react";
 
-import { PropertyCard } from "@/components/property/property-card";
+import { PropertyRail } from "@/components/property/property-rail";
 import { ShortlistCommentForm } from "@/components/shortlists/comment-form";
 import { EmptyState } from "@/components/ui/feedback";
 import { serverFetch } from "@/lib/server-api";
@@ -63,10 +63,8 @@ export default async function SharedShortlistPage({
         </div>
 
         {properties.length ? (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {properties.map((property) => (
-              <PropertyCard key={property.id} property={property} />
-            ))}
+          <div className="mt-6">
+            <PropertyRail properties={properties} />
           </div>
         ) : (
           <div className="mt-6">

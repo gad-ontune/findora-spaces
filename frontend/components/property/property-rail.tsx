@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { PropertyCard } from "@/components/property/property-card";
 import type { PropertySummary } from "@/lib/types";
@@ -16,10 +16,15 @@ export function PropertyRail({
   properties,
   className,
   desktopColumns = 3,
+  desktopClassName,
+  renderItem,
 }: {
   properties: PropertySummary[];
   className?: string;
   desktopColumns?: keyof typeof DESKTOP_COLUMNS;
+  /** Replaces the default desktop grid columns (the mobile rail stays the same). */
+  desktopClassName?: string;
+  renderItem?: (property: PropertySummary, state: { index: number; active: boolean }) => ReactNode;
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -74,8 +79,8 @@ export function PropertyRail({
     <div
       ref={railRef}
       className={cn(
-        "no-scrollbar -mx-4 flex min-w-0 snap-x snap-mandatory gap-0 overflow-x-auto px-[11vw] pb-3 pt-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0",
-        DESKTOP_COLUMNS[desktopColumns],
+        "no-scrollbar -mx-4 flex min-w-0 snap-x snap-mandatory gap-0 overflow-x-auto px-[11vw] pb-3 pt-1 sm:mx-0 sm:grid sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0",
+        desktopClassName ?? cn("sm:grid-cols-2", DESKTOP_COLUMNS[desktopColumns]),
         className,
       )}
     >
@@ -92,7 +97,7 @@ export function PropertyRail({
                 : "z-0 max-sm:scale-[0.94] max-sm:opacity-70",
             )}
           >
-            <PropertyCard property={property} className="h-full" />
+            {renderItem ? renderItem(property, { index, active: isActive }) : <PropertyCard property={property} className="h-full" />}
           </div>
         );
       })}

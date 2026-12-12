@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 
 import { PropertyMap } from "@/components/maps/property-map";
-import { PropertyCard } from "@/components/property/property-card";
+import { PropertyRail } from "@/components/property/property-rail";
 import { ContactActions } from "@/components/property/contact-actions";
 import { PropertyGallery } from "@/components/property/property-gallery";
 import { FavouriteButton, ShareButton } from "@/components/property/property-actions";
@@ -741,11 +741,7 @@ export default async function PropertyDetailPage({
             href={`/properties?category=${property.category}&listing_type=${property.listing_type}&town_id=${location.town_id}`}
             hrefLabel="Browse more"
           />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {payload.similar.slice(0, 3).map((item) => (
-              <PropertyCard key={item.id} property={item} />
-            ))}
-          </div>
+          <PropertyRail properties={payload.similar.slice(0, 3)} />
         </section>
       ) : null}
     </div>

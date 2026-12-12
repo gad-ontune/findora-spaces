@@ -7,6 +7,7 @@ import { GitCompareArrows, Heart, Share2, Trash2 } from "lucide-react";
 
 import { useToast } from "@/components/providers";
 import { PropertyCard } from "@/components/property/property-card";
+import { PropertyRail } from "@/components/property/property-rail";
 import { Button, LinkButton } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/form";
@@ -178,11 +179,13 @@ export default function FavouritesPage() {
             </div>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {properties.map((property) => {
+          <PropertyRail
+            properties={properties}
+            desktopColumns={3}
+            renderItem={(property) => {
               const checked = selected.includes(property.id);
               return (
-                <div key={property.id} className="space-y-2">
+                <div className="space-y-2">
                   <div className={cn("rounded-2xl transition", checked && "ring-2 ring-teal-500 ring-offset-2")}>
                     <PropertyCard property={property} />
                   </div>
@@ -208,8 +211,8 @@ export default function FavouritesPage() {
                   </div>
                 </div>
               );
-            })}
-          </div>
+            }}
+          />
         </>
       ) : (
         <EmptyState

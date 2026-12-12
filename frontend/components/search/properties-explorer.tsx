@@ -6,7 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Grid2X2, List, Map as MapIcon, SearchX } from "lucide-react";
 
 import { PropertyMap } from "@/components/maps/property-map";
-import { PropertyCard, PropertyCardSkeleton } from "@/components/property/property-card";
+import { PropertyCardSkeleton } from "@/components/property/property-card";
+import { PropertyRail } from "@/components/property/property-rail";
 import {
   ActiveFilterPills,
   EMPTY_FILTERS,
@@ -152,7 +153,7 @@ export function PropertiesExplorer({
           loading={isFetching}
         />
 
-        <div>
+        <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <p className="text-sm text-ink-500" aria-live="polite">
@@ -195,18 +196,16 @@ export function PropertiesExplorer({
               retry={() => refetch()}
             />
           ) : isLoading ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="no-scrollbar -mx-4 flex gap-0 overflow-x-auto px-[11vw] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:px-0 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, index) => (
-                <PropertyCardSkeleton key={index} />
+                <div key={index} className="w-[78vw] max-w-[340px] shrink-0 sm:w-auto sm:max-w-none">
+                  <PropertyCardSkeleton />
+                </div>
               ))}
             </div>
           ) : data && data.items.length > 0 ? (
             <>
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {data.items.map((property) => (
-                  <PropertyCard key={property.id} property={property} />
-                ))}
-              </div>
+              <PropertyRail properties={data.items} desktopColumns={3} />
               {data.pagination.pages > 1 ? (
                 <nav className="mt-8 flex items-center justify-between gap-3" aria-label="Search results pages">
                   <Button

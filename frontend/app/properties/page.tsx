@@ -28,9 +28,9 @@ export default async function PropertiesPage() {
       fallback={
         <div className="container-page py-10">
           <div className="h-8 w-64 animate-pulse rounded-lg bg-ink-100" />
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="no-scrollbar -mx-4 mt-6 flex gap-0 overflow-x-auto px-[11vw] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:px-0 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="surface overflow-hidden">
+              <div key={index} className="surface w-[78vw] max-w-[340px] shrink-0 overflow-hidden sm:w-auto sm:max-w-none">
                 <div className="aspect-[4/3] animate-pulse bg-ink-100" />
                 <div className="space-y-3 p-4">
                   <div className="h-5 w-28 animate-pulse rounded bg-ink-100" />

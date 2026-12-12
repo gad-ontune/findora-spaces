@@ -6,6 +6,7 @@ import { List, MapPin, SearchX, ShieldCheck, Wallet } from "lucide-react";
 
 import { PropertyMap } from "@/components/maps/property-map";
 import { PropertyCard } from "@/components/property/property-card";
+import { PropertyRail } from "@/components/property/property-rail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
@@ -173,7 +174,7 @@ export function MapExplorer({ config, towns }: { config: ConfigPayload | null; t
           </p>
         </div>
 
-        <div className={cn(!showList && "hidden lg:block")}>
+        <div className={cn("min-w-0", !showList && "hidden lg:block")}>
           {isError ? (
             <ErrorState
               title="Map search results could not load"
@@ -193,11 +194,11 @@ export function MapExplorer({ config, towns }: { config: ConfigPayload | null; t
                   ))}
                 </div>
               ) : data && data.items.length ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                  {data.items.map((property) => (
-                    <PropertyCard key={property.id} property={property} compact />
-                  ))}
-                </div>
+                <PropertyRail
+                  properties={data.items}
+                  desktopClassName="sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
+                  renderItem={(property) => <PropertyCard property={property} compact className="h-full" />}
+                />
               ) : (
                 <EmptyState
                   title="No spaces match this map search"
