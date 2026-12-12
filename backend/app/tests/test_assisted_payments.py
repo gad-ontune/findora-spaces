@@ -39,6 +39,20 @@ def test_guest_assisted_request_tracking_is_token_scoped(client):
     assert wrong.status_code == 404
 
 
+def test_assisted_request_keeps_the_typed_location(client):
+    created = create_request(
+        client,
+        guest_name="Location Seeker",
+        guest_phone=next_phone(),
+        location_text="Kasarani, Nairobi",
+    )
+    assert created["request"]["location_text"] == "Kasarani, Nairobi"
+    token = created["tracking"]["tracking_token"]
+    tracked = client.get(f"/api/v1/search-requests/track/{token}")
+    assert tracked.status_code == 200
+    assert tracked.json()["request"]["location_text"] == "Kasarani, Nairobi"
+
+
 def test_support_transitions_and_genuine_match_sharing(
     client, user_factory, client_factory, locations
 ):
