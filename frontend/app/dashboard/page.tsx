@@ -133,34 +133,42 @@ export default function DashboardOverviewPage() {
           ) : null}
 
           {isSeeker ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Saved spaces"
-              value={overview.saved_properties}
-              hint="Properties you can revisit"
-              icon={<Heart className="h-5 w-5" aria-hidden="true" />}
-            />
-            <StatCard
-              label="Assisted searches"
-              value={overview.active_requests}
-              hint={`${overview.assisted_requests} total request${overview.assisted_requests === 1 ? "" : "s"}`}
-              icon={<SearchCheck className="h-5 w-5" aria-hidden="true" />}
-              tone="sage"
-            />
-            <StatCard
-              label="Upcoming viewings"
-              value={overview.upcoming_viewings}
-              hint={`${overview.viewings} viewing${overview.viewings === 1 ? "" : "s"} recorded`}
-              icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />}
-            />
-            <StatCard
-              label="Unread notifications"
-              value={overview.unread_notifications}
-              hint="Status changes and messages"
-              icon={<Bell className="h-5 w-5" aria-hidden="true" />}
-              tone="sand"
-            />
-          </div>
+            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+              <div className="w-[72%] max-w-[17rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <StatCard
+                  label="Saved spaces"
+                  value={overview.saved_properties}
+                  hint="Properties you can revisit"
+                  icon={<Heart className="h-5 w-5" aria-hidden="true" />}
+                />
+              </div>
+              <div className="w-[72%] max-w-[17rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <StatCard
+                  label="Assisted searches"
+                  value={overview.active_requests}
+                  hint={`${overview.assisted_requests} total request${overview.assisted_requests === 1 ? "" : "s"}`}
+                  icon={<SearchCheck className="h-5 w-5" aria-hidden="true" />}
+                  tone="sage"
+                />
+              </div>
+              <div className="w-[72%] max-w-[17rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <StatCard
+                  label="Upcoming viewings"
+                  value={overview.upcoming_viewings}
+                  hint={`${overview.viewings} viewing${overview.viewings === 1 ? "" : "s"} recorded`}
+                  icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />}
+                />
+              </div>
+              <div className="w-[72%] max-w-[17rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <StatCard
+                  label="Unread notifications"
+                  value={overview.unread_notifications}
+                  hint="Status changes and messages"
+                  icon={<Bell className="h-5 w-5" aria-hidden="true" />}
+                  tone="sand"
+                />
+              </div>
+            </div>
           ) : null}
         </>
       )}
@@ -191,8 +199,8 @@ export default function DashboardOverviewPage() {
         </section>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="surface p-5" aria-labelledby="upcoming-heading">
+      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-2">
+        <section className="surface w-[86%] shrink-0 snap-start p-5 sm:w-auto" aria-labelledby="upcoming-heading">
           <div className="flex items-center justify-between gap-3">
             <h2 id="upcoming-heading" className="font-display text-lg font-bold text-ink-900">
               Next viewings
@@ -241,7 +249,7 @@ export default function DashboardOverviewPage() {
           </div>
         </section>
 
-        <section className="surface p-5" aria-labelledby="requests-heading">
+        <section className="surface w-[86%] shrink-0 snap-start p-5 sm:w-auto" aria-labelledby="requests-heading">
           <div className="flex items-center justify-between gap-3">
             <h2 id="requests-heading" className="font-display text-lg font-bold text-ink-900">
               Assisted searches
@@ -329,7 +337,7 @@ export default function DashboardOverviewPage() {
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0">
         {[
           {
             href: "/dashboard/favourites",
@@ -353,7 +361,7 @@ export default function DashboardOverviewPage() {
           <Link
             key={item.href}
             href={item.href}
-            className="surface group p-4 transition hover:-translate-y-0.5 hover:shadow-lift"
+            className="surface group w-[78%] max-w-[19rem] shrink-0 snap-start p-4 transition hover:-translate-y-0.5 hover:shadow-lift sm:w-auto sm:max-w-none"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
               {item.icon}
