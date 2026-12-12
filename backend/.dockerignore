@@ -1,0 +1,11 @@
+# Local development state must never be baked into the production image.
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+uploads
+.env
+.env.*
+*.log
