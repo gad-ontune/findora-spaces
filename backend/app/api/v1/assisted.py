@@ -64,6 +64,7 @@ def track_request(token: str, db: Session = Depends(get_db)):
             "status": request.status,
             "category": request.category,
             "town": request.town.name if request.town else None,
+            "location_text": request.location_text,
             "neighbourhood": request.neighbourhood.name if request.neighbourhood else None,
             "budget_min": float(request.budget_min) if request.budget_min is not None else None,
             "budget_max": float(request.budget_max) if request.budget_max is not None else None,
