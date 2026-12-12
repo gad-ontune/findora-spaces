@@ -232,7 +232,7 @@ export function AssistedRequestForm({
           onClick={() => {
             setCreated(null);
             setPaid(false);
-            setForm((current) => ({ ...current, requirements: "", assistance_requirements: "" }));
+            setForm((current) => ({ ...current, location_text: "", requirements: "", assistance_requirements: "" }));
           }}
           className="mt-5 text-sm font-semibold text-teal-700 hover:underline"
         >
