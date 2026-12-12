@@ -10,7 +10,15 @@ from app.core.exceptions import Unauthorized
 from app.core.rate_limit import RateLimiter
 from app.core.security import utcnow
 from app.models import User, UserSession
-from app.schemas.payloads import GoogleLoginIn, LoginIn, RegisterIn, ResendOtpIn, VerifyPhoneIn
+from app.schemas.payloads import (
+    ForgotPasswordIn,
+    GoogleLoginIn,
+    LoginIn,
+    RegisterIn,
+    ResendOtpIn,
+    ResetPasswordIn,
+    VerifyPhoneIn,
+)
 from app.services import auth_service
 from app.services.serializers import user_payload
 
@@ -18,6 +26,8 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 login_limiter = RateLimiter("login", 10, 60)
 google_limiter = RateLimiter("google-login", 10, 60)
+forgot_limiter = RateLimiter("forgot-password", 5, 300)
+reset_limiter = RateLimiter("reset-password", 10, 300)
 register_limiter = RateLimiter("register", 8, 300)
 otp_limiter = RateLimiter("otp", 6, 300)
 verify_limiter = RateLimiter("verify", 12, 300)
@@ -85,6 +95,32 @@ def google_login(
     user, session, token, csrf = auth_service.google_login(db, payload.credential, request)
     set_auth_cookies(response, token, csrf)
     return {"user": user_payload(user, self_view=True)}
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    payload: ForgotPasswordIn,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    forgot_limiter.hit(_client(request))
+    debug_code = auth_service.request_password_reset(db, payload, request)
+    return {
+        "message": "If an account matches, a reset code has been sent.",
+        "otp_debug": debug_code or None,
+        "expires_in_minutes": settings.otp_ttl_minutes,
+    }
+
+
+@router.post("/reset-password")
+def reset_password(
+    payload: ResetPasswordIn,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    reset_limiter.hit(_client(request))
+    auth_service.reset_password(db, payload, request)
+    return {"message": "Password updated. Sign in with your new password."}
 
 
 @router.post("/logout")

@@ -76,6 +76,32 @@ class GoogleLoginIn(StrictModel):
     credential: str = Field(min_length=20, max_length=8192)
 
 
+class ForgotPasswordIn(StrictModel):
+    phone: str | None = Field(default=None, min_length=9, max_length=20)
+    email: EmailStr | None = None
+
+    @model_validator(mode="after")
+    def identifier_present(self) -> "ForgotPasswordIn":
+        if not self.phone and not self.email:
+            raise ValueError("Enter your phone number or email")
+        return self
+
+    @field_validator("phone")
+    @classmethod
+    def phone_valid(cls, value: str | None) -> str | None:
+        return normalize_phone(value) if value else value
+
+
+class ResetPasswordIn(ForgotPasswordIn):
+    code: str = Field(min_length=4, max_length=8)
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def password_valid(cls, value: str) -> str:
+        return _validate_password(value)
+
+
 class VerifyPhoneIn(StrictModel):
     phone: str = Field(min_length=9, max_length=20)
     code: str = Field(min_length=4, max_length=8)

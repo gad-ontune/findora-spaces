@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from fastapi import Request
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.bootstrap import ensure_rbac
@@ -23,9 +23,10 @@ from app.core.security import (
     verify_password,
 )
 from app.integrations.google import verify_google_id_token
-from app.integrations.messaging import send_sms
+from app.integrations.messaging import send_email, send_sms
 from app.models import (
     AccountSecurityEvent,
+    PasswordResetCode,
     Permission,
     PhoneVerification,
     Role,
@@ -33,7 +34,7 @@ from app.models import (
     UserProfile,
     UserSession,
 )
-from app.schemas.payloads import LoginIn, RegisterIn
+from app.schemas.payloads import ForgotPasswordIn, LoginIn, RegisterIn, ResetPasswordIn
 
 
 def user_by_phone(db: Session, phone: str) -> User | None:
@@ -215,6 +216,108 @@ def google_login(
     db.commit()
     db.refresh(user)
     return user, session, token, csrf
+
+
+def _reset_destination(payload: ForgotPasswordIn) -> tuple[str, str]:
+    if payload.phone:
+        return "sms", payload.phone
+    return "email", str(payload.email)
+
+
+def request_password_reset(
+    db: Session, payload: ForgotPasswordIn, request: Request | None = None
+) -> str:
+    """Issue a one-time reset code over SMS or email.
+
+    The response is intentionally generic so the endpoint cannot be used to
+    discover which phone numbers or emails have an account.
+    """
+    user = (
+        user_by_phone(db, payload.phone)
+        if payload.phone
+        else user_by_email(db, str(payload.email or ""))
+    )
+    if user is None or user.status != "active":
+        _record_event(db, None, "password.reset_unknown", request)
+        db.commit()
+        return ""
+    channel, destination = _reset_destination(payload)
+    db.query(PasswordResetCode).filter(
+        PasswordResetCode.user_id == user.id,
+        PasswordResetCode.consumed_at.is_(None),
+    ).update({"consumed_at": utcnow()}, synchronize_session=False)
+    code = generate_otp()
+    db.add(
+        PasswordResetCode(
+            user_id=user.id,
+            channel=channel,
+            destination=destination,
+            code_hash=hash_otp(code, destination),
+            expires_at=expiry(minutes=settings.otp_ttl_minutes),
+            debug_code=code if settings.otp_debug else None,
+        )
+    )
+    db.flush()
+    message = (
+        f"Your Findora password reset code is {code}. It expires in "
+        f"{settings.otp_ttl_minutes} minutes. If you did not request this, ignore this message."
+    )
+    try:
+        if channel == "sms":
+            send_sms(destination, message)
+        else:
+            send_email(destination, "Reset your Findora password", message)
+    except Exception:
+        pass
+    _record_event(db, user, "password.reset_requested", request, channel)
+    db.commit()
+    return code if settings.otp_debug else ""
+
+
+def reset_password(
+    db: Session, payload: ResetPasswordIn, request: Request | None = None
+) -> None:
+    channel, destination = _reset_destination(payload)
+    record = (
+        db.execute(
+            select(PasswordResetCode)
+            .where(
+                PasswordResetCode.destination == destination,
+                PasswordResetCode.consumed_at.is_(None),
+            )
+            .order_by(PasswordResetCode.created_at.desc())
+        )
+        .scalars()
+        .first()
+    )
+    if record is None:
+        raise ValidationError("No reset code was found. Request a new one.")
+    if record.expires_at <= utcnow():
+        raise ValidationError("That code has expired. Request a new one.")
+    if record.attempts >= 5:
+        record.consumed_at = utcnow()
+        db.commit()
+        raise ValidationError("Too many attempts. Request a new code.")
+    if not verify_otp(payload.code, destination, record.code_hash):
+        record.attempts += 1
+        db.commit()
+        raise ValidationError("That code is not correct.")
+    user = db.get(User, record.user_id)
+    if user is None:
+        raise NotFound("Account not found.")
+    if user.status != "active":
+        raise Forbidden("This account is not active. Contact support.", code="account_inactive")
+    user.password_hash = hash_password(payload.new_password)
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    record.consumed_at = utcnow()
+    db.execute(
+        update(UserSession)
+        .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+        .values(revoked_at=utcnow())
+    )
+    _record_event(db, user, "password.reset", request, channel)
+    db.commit()
 
 
 def verify_phone_otp(

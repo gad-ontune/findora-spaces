@@ -153,6 +153,23 @@ class PhoneVerification(Base, UUIDMixin, TimestampMixin):
     debug_code: Mapped[str | None] = mapped_column(String(10))
 
 
+class PasswordResetCode(Base, UUIDMixin, TimestampMixin):
+    """One-time code for resetting a password over SMS or email."""
+
+    __tablename__ = "password_reset_codes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    channel: Mapped[str] = mapped_column(String(20))
+    destination: Mapped[str] = mapped_column(String(255), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(default=0)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    debug_code: Mapped[str | None] = mapped_column(String(10))
+
+
 class AccountSecurityEvent(Base, UUIDMixin):
     __tablename__ = "account_security_events"
 

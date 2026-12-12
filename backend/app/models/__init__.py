@@ -42,6 +42,7 @@ from app.models.finance import (
 )
 from app.models.identity import (
     AccountSecurityEvent,
+    PasswordResetCode,
     Permission,
     PhoneVerification,
     Role,
@@ -127,6 +128,7 @@ __all__ = [
     "Payment",
     "PaymentEvent",
     "PaymentStatus",
+    "PasswordResetCode",
     "Permission",
     "PhoneVerification",
     "Promotion",
