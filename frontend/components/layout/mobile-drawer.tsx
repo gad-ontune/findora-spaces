@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -8,20 +9,28 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
+  Bell,
+  Bookmark,
   Building2,
   CalendarDays,
   ChevronRight,
+  CreditCard,
+  FolderHeart,
+  GitCompareArrows,
   Heart,
   Inbox,
   LayoutDashboard,
   LogIn,
   Map,
   Search,
+  SearchCheck,
   ShieldCheck,
   Sparkles,
   Store,
   UserPlus,
+  UserRound,
   X,
+  type LucideIcon,
 } from "lucide-react";
 
 import { Logo } from "@/components/brand";
@@ -33,11 +42,40 @@ type Service = {
   href: string;
   title: string;
   description: string;
-  icon: typeof Search;
+  icon: LucideIcon;
   tone: string;
 };
 
-const PRIMARY = [
+type NavEntry = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  permission?: string;
+};
+
+const SEEKER_NAV: NavEntry[] = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/favourites", label: "Saved spaces", icon: Heart },
+  { href: "/dashboard/comparisons", label: "Comparisons", icon: GitCompareArrows },
+  { href: "/dashboard/shortlists", label: "Shared shortlists", icon: FolderHeart },
+  { href: "/dashboard/saved-searches", label: "Saved searches", icon: Bookmark },
+  { href: "/dashboard/requests", label: "Assisted searches", icon: SearchCheck },
+  { href: "/dashboard/viewings", label: "Viewings", icon: CalendarDays },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+  { href: "/dashboard/payments", label: "Payments", icon: CreditCard },
+  { href: "/dashboard/profile", label: "Profile and security", icon: UserRound },
+];
+
+const HOST_NAV: NavEntry[] = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/properties", label: "My listings", icon: Building2 },
+  { href: "/dashboard/enquiries", label: "Enquiries", icon: Inbox, permission: "enquiry:manage" },
+  { href: "/dashboard/subscription", label: "Subscription", icon: Sparkles },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+  { href: "/dashboard/profile", label: "Profile and security", icon: UserRound },
+];
+
+const EXPLORE_NAV: NavEntry[] = [
   { href: "/properties", label: "Browse spaces", icon: Search },
   { href: "/properties?listing_type=sale", label: "For sale", icon: Store },
   { href: "/map", label: "Map search", icon: Map },
@@ -76,7 +114,14 @@ const SERVICES: Service[] = [
   },
 ];
 
+function isActive(pathname: string, item: NavEntry) {
+  if (item.href.includes("?")) return false;
+  if (item.href === "/dashboard") return pathname === "/dashboard";
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
 export function MobileServiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const pathname = usePathname();
   const { user, hasPermission, isStaff, logout } = useAuth();
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -85,14 +130,18 @@ export function MobileServiceDrawer({ open, onClose }: { open: boolean; onClose:
   const [panel, setPanel] = useState<"main" | "about">("main");
 
   const isHost = hasPermission("property:create") || hasPermission("property:update");
-  const dashboardHref = isStaff ? "/admin" : isHost ? "/dashboard/properties" : "/dashboard";
+  const isSeeker = !isHost || Boolean(user?.roles.includes("property_seeker"));
   const roleLabel = isStaff
     ? "Admin workspace"
     : isHost
-      ? user?.roles.includes("property_seeker")
+      ? isSeeker
         ? "Landlord, seller & seeker"
         : "Landlord / seller"
       : "Seeker";
+
+  const workspaceNav = isHost
+    ? HOST_NAV.filter((item) => !item.permission || hasPermission(item.permission))
+    : SEEKER_NAV;
 
   useEffect(() => setMounted(true), []);
 
@@ -174,7 +223,7 @@ export function MobileServiceDrawer({ open, onClose }: { open: boolean; onClose:
           open ? "translate-x-0" : "translate-x-full",
         )}
       >
-        {/* First level: navigation buttons */}
+        {/* First level: account and site navigation buttons */}
         <div
           className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
           inert={panel === "about"}
@@ -192,28 +241,100 @@ export function MobileServiceDrawer({ open, onClose }: { open: boolean; onClose:
             </button>
           </div>
 
-          <nav className="mt-5 space-y-1.5" aria-label="Main navigation">
-            {PRIMARY.map((item) => {
-              const Icon = item.icon;
-              return (
+          {user ? (
+            <>
+              <div className="mt-5 flex items-center gap-2.5 rounded-2xl border border-white/70 bg-white/65 p-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-ivory-50">
+                  {initials(user.name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-ink-900">{user.name}</p>
+                  <p className="truncate text-xs font-semibold text-teal-700">{roleLabel}</p>
+                </div>
                 <Link
-                  key={item.href}
-                  href={item.href}
+                  href="/dashboard/profile"
                   onClick={onClose}
-                  className="group flex items-center gap-3 rounded-2xl border border-white/70 bg-white/65 p-3 transition hover:border-teal-600/25 hover:bg-white"
+                  className="rounded-lg p-2 text-ink-400 transition hover:bg-white hover:text-teal-700"
+                  aria-label="Profile and security"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-900 text-teal-100">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink-900">{item.label}</span>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-teal-700"
-                    aria-hidden="true"
-                  />
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
                 </Link>
-              );
-            })}
-          </nav>
+              </div>
+
+              <p className="mt-4 px-1 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-400">
+                Your workspace
+              </p>
+              <nav className="mt-1.5 space-y-1" aria-label="Workspace navigation">
+                {workspaceNav.map((item) => (
+                  <DrawerNavLink
+                    key={item.href}
+                    item={item}
+                    active={isActive(pathname, item)}
+                    onClick={onClose}
+                  />
+                ))}
+              </nav>
+
+              {isHost && isSeeker ? (
+                <div className="mt-3 border-t border-ink-900/10 pt-3">
+                  <p className="px-1 pb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-400">
+                    Your search activity
+                  </p>
+                  <nav className="space-y-1" aria-label="Seeker activity navigation">
+                    {SEEKER_NAV.filter((item) =>
+                      ["/dashboard/favourites", "/dashboard/requests", "/dashboard/viewings"].includes(item.href),
+                    ).map((item) => (
+                      <DrawerNavLink
+                        key={item.href}
+                        item={item}
+                        active={isActive(pathname, item)}
+                        onClick={onClose}
+                      />
+                    ))}
+                  </nav>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <div className="mt-5 rounded-2xl border border-white/70 bg-white/55 p-3.5">
+              <p className="text-sm font-bold text-ink-900">Start with the right account</p>
+              <p className="mt-0.5 text-xs font-medium leading-5 text-ink-500">
+                Save spaces, request viewings or list a rental or sale property.
+              </p>
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                <LinkButton href="/login" variant="outline" size="sm" onClick={onClose} className="w-full whitespace-nowrap text-[13px]">
+                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sign in
+                </LinkButton>
+                <LinkButton href="/register" size="sm" onClick={onClose} className="w-full whitespace-nowrap text-[13px]">
+                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Create account
+                </LinkButton>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-3 border-t border-ink-900/10 pt-3">
+            <p className="px-1 pb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-400">
+              Explore
+            </p>
+            <nav className="grid grid-cols-2 gap-1.5" aria-label="Explore Findora">
+              {EXPLORE_NAV.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    className="group flex min-w-0 items-center gap-2 rounded-xl border border-white/70 bg-white/60 px-2.5 py-2 text-xs font-semibold text-ink-700 transition hover:border-teal-600/25 hover:bg-white hover:text-teal-800"
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-teal-700" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
 
           <button
             type="button"
@@ -232,63 +353,15 @@ export function MobileServiceDrawer({ open, onClose }: { open: boolean; onClose:
             <ChevronRight className="h-5 w-5 shrink-0 text-teal-200 transition group-hover:translate-x-0.5" aria-hidden="true" />
           </button>
 
-          <div className="mt-4 rounded-2xl border border-white/70 bg-white/55 p-3.5">
-            {user ? (
-              <>
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-xs font-bold text-ivory-50">
-                    {initials(user.name)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-ink-900">{user.name}</p>
-                    <p className="truncate text-xs font-semibold text-teal-700">{roleLabel}</p>
-                  </div>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-1.5">
-                  <DrawerLink href={dashboardHref} icon={<LayoutDashboard className="h-4 w-4" />} label="Dashboard" onClick={onClose} />
-                  {isHost ? (
-                    <>
-                      <DrawerLink href="/dashboard/properties/new" icon={<Building2 className="h-4 w-4" />} label="List or sell" onClick={onClose} />
-                      <DrawerLink href="/dashboard/properties" icon={<ShieldCheck className="h-4 w-4" />} label="My listings" onClick={onClose} />
-                      {hasPermission("enquiry:manage") ? (
-                        <DrawerLink href="/dashboard/enquiries" icon={<Inbox className="h-4 w-4" />} label="Enquiries" onClick={onClose} />
-                      ) : null}
-                    </>
-                  ) : (
-                    <>
-                      <DrawerLink href="/dashboard/favourites" icon={<Heart className="h-4 w-4" />} label="Saved" onClick={onClose} />
-                      <DrawerLink href="/dashboard/viewings" icon={<CalendarDays className="h-4 w-4" />} label="Viewings" onClick={onClose} />
-                      <DrawerLink href="/dashboard/requests" icon={<Sparkles className="h-4 w-4" />} label="Assisted" onClick={onClose} />
-                    </>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="mt-2 w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-terracotta-700 transition hover:bg-terracotta-100"
-                >
-                  Sign out
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="text-sm font-bold text-ink-900">Start with the right account</p>
-                <p className="mt-0.5 text-xs font-medium leading-5 text-ink-500">
-                  Save spaces, request viewings or list a rental or sale property.
-                </p>
-                <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                  <LinkButton href="/login" variant="outline" size="sm" onClick={onClose} className="w-full whitespace-nowrap text-[13px]">
-                    <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                    Sign in
-                  </LinkButton>
-                  <LinkButton href="/register" size="sm" onClick={onClose} className="w-full whitespace-nowrap text-[13px]">
-                    <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                    Create account
-                  </LinkButton>
-                </div>
-              </>
-            )}
-          </div>
+          {user ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-2 w-full rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-terracotta-700 transition hover:bg-terracotta-100"
+            >
+              Sign out
+            </button>
+          ) : null}
 
           <div className="mt-auto pt-5">
             <Link
@@ -409,6 +482,41 @@ export function MobileServiceDrawer({ open, onClose }: { open: boolean; onClose:
       </aside>
     </div>,
     document.body,
+  );
+}
+
+function DrawerNavLink({
+  item,
+  active,
+  onClick,
+}: {
+  item: NavEntry;
+  active: boolean;
+  onClick: () => void;
+}) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+        active
+          ? "bg-teal-900 text-ivory-50 shadow-[0_6px_16px_-10px_rgba(3,12,14,0.8)]"
+          : "text-ink-600 hover:bg-white hover:text-ink-900",
+      )}
+    >
+      <Icon
+        className={cn("h-4 w-4 shrink-0", active ? "text-sage-300" : "text-ink-400 group-hover:text-teal-700")}
+        aria-hidden="true"
+      />
+      <span className="truncate">{item.label}</span>
+      <ChevronRight
+        className={cn("ml-auto h-3.5 w-3.5 shrink-0", active ? "text-teal-200" : "text-ink-300")}
+        aria-hidden="true"
+      />
+    </Link>
   );
 }
 
