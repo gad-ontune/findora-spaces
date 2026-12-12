@@ -1,4 +1,4 @@
-# Render Blueprint for the Findora API, background worker and scheduler.
+# Render Blueprint for the Findora API on Render's free tier.
 #
 # Create a Blueprint from this repository in the Render dashboard. Render
 # reads this file from the repository root, builds the backend Docker image
@@ -8,6 +8,11 @@
 # Render dashboard so you can choose their plan and region there; paste their
 # connection strings into DATABASE_URL and REDIS_URL when the Blueprint asks.
 # The database must provide the PostGIS extension (see README).
+#
+# Free tier limits: no background workers, no pre-deploy command, no persistent
+# disk, and the web service sleeps after inactivity. The Celery worker and beat
+# services are documented in README under "Deferred / TODO when upgrading from
+# Render Free Tier" and must be re-added for real production use.
 envVarGroups:
   - name: findora-shared
     envVars:
@@ -50,9 +55,9 @@ envVarGroups:
       - key: DB_POOL_SIZE
         value: "5"
       - key: DB_MAX_OVERFLOW
-        value: "10"
+        value: "5"
       - key: WEB_CONCURRENCY
-        value: "2"
+        value: "1"
       - key: WORKER_CONCURRENCY
         value: "2"
 
@@ -60,33 +65,10 @@ services:
   - type: web
     name: findora-api
     runtime: docker
-    plan: starter
+    plan: free
     region: frankfurt
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /health
-    preDeployCommand: alembic upgrade head
-    envVars:
-      - fromGroup: findora-shared
-
-  - type: worker
-    name: findora-worker
-    runtime: docker
-    plan: starter
-    region: frankfurt
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    dockerCommand: sh -c "celery -A app.workers.celery_app worker --loglevel=info --concurrency ${WORKER_CONCURRENCY:-2}"
-    envVars:
-      - fromGroup: findora-shared
-
-  - type: worker
-    name: findora-beat
-    runtime: docker
-    plan: starter
-    region: frankfurt
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    dockerCommand: celery -A app.workers.celery_app beat --loglevel=info
     envVars:
       - fromGroup: findora-shared
