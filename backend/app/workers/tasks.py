@@ -39,6 +39,16 @@ def deliver_notification_log(self, log_id: str):
             return "missing_notification"
         log.attempts += 1
         try:
+            if log.channel == "push":
+                from app.services.push import send_notification_push
+
+                sent, failed, removed = send_notification_push(db, notification)
+                log.status = "sent" if sent else "skipped"
+                log.provider_reference = f"webpush:{sent}:{failed}:{removed}"
+                log.sent_at = datetime.now(UTC) if sent else None
+                if not sent:
+                    log.error = "No active device subscription." if not failed else "Push delivery failed."
+                return log.status
             if log.channel == "sms":
                 send_sms(log.recipient, notification.body)
             elif log.channel == "email":

@@ -30,6 +30,15 @@ def options(db: Session = Depends(get_db)):
     return location_service.filter_options(db)
 
 
+@router.get("/reverse")
+def reverse(
+    lat: float = Query(ge=-90, le=90),
+    lng: float = Query(ge=-180, le=180),
+    db: Session = Depends(get_db),
+):
+    return {"match": location_service.reverse_lookup(db, lat, lng)}
+
+
 @router.get("/nearby")
 def nearby(
     lat: float = Query(ge=-90, le=90),

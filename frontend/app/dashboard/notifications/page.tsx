@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, CheckCheck } from "lucide-react";
 
+import { PushSettings } from "@/components/notifications/push-settings";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -198,6 +199,8 @@ export default function NotificationsPage() {
         </section>
 
         <aside className="space-y-4">
+          <PushSettings />
+
           <section className="surface p-5" aria-labelledby="preferences-heading">
             <h2 id="preferences-heading" className="flex items-center gap-2 font-display text-base font-bold text-ink-900">
               <Bell className="h-4 w-4 text-teal-600" aria-hidden="true" />
@@ -214,6 +217,7 @@ export default function NotificationsPage() {
                 {(
                   [
                     ["in_app", "In-app notifications", "Status changes inside Findora"],
+                    ["push", "Phone push notifications", "Alerts in your device notification system"],
                     ["sms", "SMS", "Short updates to your verified phone"],
                     ["email", "Email", "Updates to your account email"],
                     ["whatsapp", "WhatsApp", "Updates to your WhatsApp number"],

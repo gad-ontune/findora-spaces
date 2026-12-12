@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 type OptionsPayload = {
   counties: { id: string; name: string; code: string; slug: string }[];
   towns: { id: string; name: string; county: string; county_id: string }[];
+  neighbourhoods?: { id: string; name: string; slug: string; town_id: string; town: string | null }[];
 };
 
 export default async function PropertiesPage() {
@@ -41,7 +42,11 @@ export default async function PropertiesPage() {
         </div>
       }
     >
-      <PropertiesExplorer config={config} towns={options?.towns ?? []} />
+      <PropertiesExplorer
+        config={config}
+        towns={options?.towns ?? []}
+        neighbourhoods={options?.neighbourhoods ?? []}
+      />
     </Suspense>
   );
 }

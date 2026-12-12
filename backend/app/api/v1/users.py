@@ -51,11 +51,16 @@ def update_me(
         profile.locale = payload.locale
     if payload.marketing_consent is not None:
         profile.marketing_consent = payload.marketing_consent
-    if payload.town_id:
-        town = db.get(Town, uuid.UUID(payload.town_id))
-        if town is None:
-            raise NotFound("Town not found.")
-        profile.town_id = town.id
+    if "town_id" in payload.model_fields_set:
+        if payload.town_id:
+            town = db.get(Town, uuid.UUID(payload.town_id))
+            if town is None:
+                raise NotFound("Town not found.")
+            profile.town_id = town.id
+        else:
+            profile.town_id = None
+    if payload.location_text is not None:
+        profile.location_text = payload.location_text.strip() or None
     write_audit(
         db,
         actor=user,

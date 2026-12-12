@@ -115,6 +115,7 @@ class UserProfile(Base, UUIDMixin, TimestampMixin):
     whatsapp: Mapped[str | None] = mapped_column(String(20))
     locale: Mapped[str] = mapped_column(String(10), default="en")
     town_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True))
+    location_text: Mapped[str | None] = mapped_column(String(255))
     marketing_consent: Mapped[bool] = mapped_column(Boolean, default=False)
     data_processing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     user: Mapped[User] = relationship(back_populates="profile")

@@ -2,11 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Search } from "lucide-react";
 
+import { LocationAutocomplete } from "@/components/locations/location-autocomplete";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
-import { Input } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
 const BUDGET_OPTIONS = [
@@ -19,7 +18,7 @@ const BUDGET_OPTIONS = [
   { value: "100000", label: "Up to KES 100,000" },
 ];
 
-export function HeroSearch({ townNames }: { townNames: string[] }) {
+export function HeroSearch() {
   const router = useRouter();
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
@@ -60,24 +59,13 @@ export function HeroSearch({ townNames }: { townNames: string[] }) {
         ))}
       </div>
       <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"
-            aria-hidden="true"
-          />
-          <Input
+        <div className="flex-1">
+          <LocationAutocomplete
             value={q}
-            onChange={(event) => setQ(event.target.value)}
+            onChange={setQ}
             placeholder="Town, neighbourhood or landmark"
-            aria-label="Search by town, neighbourhood or landmark"
-            className="pl-9"
-            list="home-town-suggestions"
+            inputClassName="sm:text-[15px]"
           />
-          <datalist id="home-town-suggestions">
-            {townNames.map((town) => (
-              <option key={town} value={town} />
-            ))}
-          </datalist>
         </div>
         <div className="w-full sm:w-44">
           <FilterSelect

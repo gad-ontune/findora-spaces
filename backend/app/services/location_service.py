@@ -29,6 +29,9 @@ def point_wkt(lat: float | Decimal | None, lng: float | Decimal | None) -> WKTEl
 def _location_dict(obj, location_type: str, context: str | None = None) -> dict:
     lat = getattr(obj, "latitude", None)
     lng = getattr(obj, "longitude", None)
+    town = getattr(obj, "town", None)
+    sub_county = getattr(obj, "sub_county", None)
+    county = getattr(sub_county, "county", None) if sub_county is not None else None
     return {
         "id": obj.id,
         "type": location_type,
@@ -38,6 +41,11 @@ def _location_dict(obj, location_type: str, context: str | None = None) -> dict:
         "latitude": float(lat) if lat is not None else None,
         "longitude": float(lng) if lng is not None else None,
         "description": getattr(obj, "description", None),
+        # These help the typeahead map a neighbourhood or landmark back to a
+        # town without guessing from display text.
+        "town_id": getattr(obj, "town_id", None),
+        "town_name": getattr(town, "name", None),
+        "county": getattr(county, "name", None),
     }
 
 
@@ -237,6 +245,68 @@ def nearby(db: Session, lat: float, lng: float, radius_km: float = 5, limit: int
     return results
 
 
+def reverse_lookup(db: Session, lat: float, lng: float) -> dict | None:
+    """Resolve a captured GPS position to the nearest real Findora location.
+
+    The nearest neighbourhood is used when the device is genuinely inside or
+    very close to it; otherwise the nearest town is the honest answer. No
+    address is invented when the database has no matching place.
+    """
+    point = func.ST_SetSRID(func.ST_MakePoint(lng, lat), 4326).cast(Geography())
+
+    town_row = db.execute(
+        select(Town, func.ST_Distance(Town.geom, point).label("distance_m"))
+        .options(joinedload(Town.sub_county).joinedload(SubCounty.county))
+        .where(Town.geom.isnot(None), Town.is_active.is_(True))
+        .order_by(func.ST_Distance(Town.geom, point))
+        .limit(1)
+    ).first()
+
+    neighbourhood_row = db.execute(
+        select(
+            Neighbourhood,
+            func.ST_Distance(Neighbourhood.geom, point).label("distance_m"),
+        )
+        .options(
+            joinedload(Neighbourhood.town)
+            .joinedload(Town.sub_county)
+            .joinedload(SubCounty.county)
+        )
+        .where(Neighbourhood.geom.isnot(None))
+        .order_by(func.ST_Distance(Neighbourhood.geom, point))
+        .limit(1)
+    ).first()
+
+    nearest_town = None
+    if town_row is not None:
+        town, distance_m = town_row
+        nearest_town = {
+            **_location_dict(town, "town", town.sub_county.county.name if town.sub_county and town.sub_county.county else None),
+            "distance_m": round(float(distance_m), 1),
+        }
+
+    if neighbourhood_row is not None:
+        neighbourhood, distance_m = neighbourhood_row
+        town = neighbourhood.town
+        context = (
+            f"{town.name}, {town.sub_county.county.name}"
+            if town and town.sub_county and town.sub_county.county
+            else (town.name if town else None)
+        )
+        if float(distance_m) <= 3000:
+            return {
+                "location": {
+                    **_location_dict(neighbourhood, "neighbourhood", context),
+                    "distance_m": round(float(distance_m), 1),
+                },
+                "nearest_town": nearest_town,
+            }
+
+    if nearest_town is not None:
+        return {"location": nearest_town, "nearest_town": nearest_town}
+    return None
+
+
 def filter_options(db: Session) -> dict:
     counties = db.execute(select(County).order_by(County.name)).scalars().all()
     towns = db.execute(
@@ -244,6 +314,11 @@ def filter_options(db: Session) -> dict:
         .options(joinedload(Town.sub_county).joinedload(SubCounty.county))
         .where(Town.is_active.is_(True))
         .order_by(Town.name)
+    ).scalars().all()
+    neighbourhoods = db.execute(
+        select(Neighbourhood)
+        .options(joinedload(Neighbourhood.town))
+        .order_by(Neighbourhood.name)
     ).scalars().all()
     return {
         "counties": [
@@ -267,5 +342,15 @@ def filter_options(db: Session) -> dict:
                 "longitude": float(t.longitude) if t.longitude is not None else None,
             }
             for t in towns
+        ],
+        "neighbourhoods": [
+            {
+                "id": n.id,
+                "name": n.name,
+                "slug": n.slug,
+                "town_id": n.town_id,
+                "town": n.town.name if n.town else None,
+            }
+            for n in neighbourhoods
         ],
     }

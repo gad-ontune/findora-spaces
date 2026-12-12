@@ -129,6 +129,7 @@ class ProfileUpdateIn(StrictModel):
     preferred_contact: Literal["phone", "sms", "whatsapp", "email"] | None = None
     locale: Literal["en", "sw"] | None = None
     town_id: str | None = None
+    location_text: str | None = Field(default=None, max_length=255)
     marketing_consent: bool | None = None
 
 
@@ -282,6 +283,7 @@ class SearchRequestIn(StrictModel):
     town_id: str | None = None
     neighbourhood_id: str | None = None
     landmark_id: str | None = None
+    location_text: str | None = Field(default=None, max_length=255)
     budget_min: float | None = Field(default=None, ge=0)
     budget_max: float = Field(gt=0)
     property_type: str | None = Field(default=None, max_length=60)
@@ -419,10 +421,26 @@ class ShortlistCommentIn(StrictModel):
 
 class NotificationPreferencesIn(StrictModel):
     in_app: bool | None = None
+    push: bool | None = None
     sms: bool | None = None
     email: bool | None = None
     whatsapp: bool | None = None
     marketing: bool | None = None
+
+
+class PushSubscriptionKeysIn(StrictModel):
+    p256dh: str = Field(min_length=10, max_length=255)
+    auth: str = Field(min_length=8, max_length=255)
+
+
+class PushSubscriptionIn(StrictModel):
+    endpoint: str = Field(min_length=10, max_length=2048)
+    keys: PushSubscriptionKeysIn
+    user_agent: str | None = Field(default=None, max_length=500)
+
+
+class PushUnsubscribeIn(StrictModel):
+    endpoint: str = Field(min_length=10, max_length=2048)
 
 
 class PaymentInitiateIn(StrictModel):

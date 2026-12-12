@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,8 +11,22 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { InlineNote } from "@/components/ui/feedback";
+import { api } from "@/lib/api";
 
 type Precision = "exact" | "approximate" | "neighbourhood";
+
+type ReverseMatch = {
+  id: string;
+  type: string;
+  name: string;
+  context?: string | null;
+  town_id?: string | null;
+  town_name?: string | null;
+  county?: string | null;
+  distance_m?: number;
+};
+
+type PermissionState = "unsupported" | "prompt" | "granted" | "denied";
 
 function formatAccuracy(accuracy: number): string {
   if (accuracy < 1000) return `${Math.round(accuracy)} m`;
@@ -38,17 +52,24 @@ export function LocationPinner({
   precision,
   onCapture,
   onClear,
+  onMatch,
 }: {
   latitude: string;
   longitude: string;
   precision: Precision;
   onCapture: (latitude: number, longitude: number) => void;
   onClear: () => void;
+  onMatch?: (match: ReverseMatch) => void;
 }) {
   const [status, setStatus] = useState<"idle" | "locating" | "success" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [lowAccuracy, setLowAccuracy] = useState(false);
+  const [permission, setPermission] = useState<PermissionState>("prompt");
+  const [match, setMatch] = useState<ReverseMatch | null>(null);
+  const [matchNote, setMatchNote] = useState<string | null>(null);
+  const watchRef = useRef<number | null>(null);
+  const timerRef = useRef<number | null>(null);
 
   const parsedLatitude = latitude.trim() === "" ? null : Number(latitude);
   const parsedLongitude = longitude.trim() === "" ? null : Number(longitude);
@@ -62,13 +83,85 @@ export function LocationPinner({
   const hasPin = displayCoordinates !== null;
 
   useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.permissions?.query) return;
+    let cancelled = false;
+    navigator.permissions
+      .query({ name: "geolocation" as PermissionName })
+      .then((result) => {
+        if (cancelled) return;
+        setPermission(result.state as PermissionState);
+        result.onchange = () => setPermission(result.state as PermissionState);
+      })
+      .catch(() => setPermission("prompt"));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!hasPin) {
       setStatus("idle");
       setMessage(null);
       setAccuracy(null);
       setLowAccuracy(false);
+      setMatch(null);
+      setMatchNote(null);
     }
   }, [hasPin]);
+
+  useEffect(() => {
+    return () => {
+      if (watchRef.current !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchRef.current);
+      }
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  async function resolveMatch(latitudeValue: number, longitudeValue: number) {
+    try {
+      const payload = await api.get<{ match: { location: ReverseMatch; nearest_town?: ReverseMatch | null } | null }>(
+        "/locations/reverse",
+        { lat: latitudeValue, lng: longitudeValue },
+      );
+      const resolved = payload.match?.location ?? null;
+      setMatch(resolved);
+      if (resolved) {
+        onMatch?.(resolved);
+        setMatchNote(
+          resolved.type === "neighbourhood"
+            ? `Matched to ${resolved.name}${resolved.context ? ` (${resolved.context})` : ""}. Check that this is the right area.`
+            : `No neighbourhood matched closely, so the nearest town is ${resolved.name}. Adjust the town or neighbourhood manually if needed.`,
+        );
+      } else {
+        setMatchNote("No seeded town matched this position. Type the town and neighbourhood manually.");
+      }
+    } catch {
+      setMatch(null);
+      setMatchNote("We could not match this pin to a town. Check your connection or set the town manually.");
+    }
+  }
+
+  function finish(latitudeValue: number, longitudeValue: number, capturedAccuracy: number) {
+    if (watchRef.current !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchRef.current);
+      watchRef.current = null;
+    }
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    onCapture(latitudeValue, longitudeValue);
+    setAccuracy(capturedAccuracy);
+    setLowAccuracy(capturedAccuracy > 100);
+    setStatus("success");
+    setMessage(
+      capturedAccuracy > 100
+        ? "Location captured, but the accuracy is low. Move outdoors, wait a few seconds, and press the button again for a tighter pin."
+        : "Exact location captured. Check the coordinates and matched area below, then save.",
+    );
+    void resolveMatch(latitudeValue, longitudeValue);
+  }
 
   function capture() {
     if (!window.isSecureContext) {
@@ -79,36 +172,56 @@ export function LocationPinner({
       return;
     }
     if (!navigator.geolocation) {
+      setPermission("unsupported");
       setStatus("error");
       setMessage("This browser or device does not support location. Try a phone with GPS and a modern browser.");
       return;
     }
 
     setStatus("locating");
-    setMessage(null);
+    setMessage("Requesting your exact position. If your phone asks, allow location for Findora.");
     setAccuracy(null);
     setLowAccuracy(false);
+    setMatch(null);
+    setMatchNote(null);
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude: capturedLatitude, longitude: capturedLongitude, accuracy: capturedAccuracy } =
-          position.coords;
-        onCapture(capturedLatitude, capturedLongitude);
-        setAccuracy(capturedAccuracy);
-        setLowAccuracy(capturedAccuracy > 100);
-        setStatus("success");
-        setMessage(
-          capturedAccuracy > 100
-            ? "Location captured, but the accuracy is low. Move outdoors, wait a few seconds, and press the button again for a tighter pin."
-            : "Location captured. Check the coordinates below, then save the listing.",
-        );
-      },
+    let best: GeolocationPosition | null = null;
+
+    function consider(position: GeolocationPosition) {
+      if (!best || position.coords.accuracy < best.coords.accuracy) best = position;
+      if (position.coords.accuracy <= 35) {
+        finish(position.coords.latitude, position.coords.longitude, position.coords.accuracy);
+      }
+    }
+
+    watchRef.current = navigator.geolocation.watchPosition(
+      consider,
       (error) => {
+        if (watchRef.current !== null) {
+          navigator.geolocation.clearWatch(watchRef.current);
+          watchRef.current = null;
+        }
         setStatus("error");
         setMessage(geolocationErrorMessage(error));
+        if (error.code === 1) setPermission("denied");
       },
       { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
     );
+
+    timerRef.current = window.setTimeout(() => {
+      if (best) {
+        finish(best.coords.latitude, best.coords.longitude, best.coords.accuracy);
+      } else {
+        if (watchRef.current !== null) {
+          navigator.geolocation.clearWatch(watchRef.current);
+          watchRef.current = null;
+        }
+        setStatus("error");
+        setMessage(
+          "We could not get a position in time. Move outdoors, make sure GPS is on, and try again.",
+        );
+      }
+    }, 12_000);
   }
 
   function clear() {
@@ -117,6 +230,8 @@ export function LocationPinner({
     setMessage(null);
     setAccuracy(null);
     setLowAccuracy(false);
+    setMatch(null);
+    setMatchNote(null);
   }
 
   return (
@@ -144,7 +259,7 @@ export function LocationPinner({
         </li>
         <li className="flex gap-2">
           <span className="font-semibold text-teal-800">3.</span>
-          <span>Press &ldquo;Use my exact current location&rdquo; below.</span>
+          <span>Allow the location permission when your phone asks.</span>
         </li>
       </ol>
 
@@ -164,6 +279,16 @@ export function LocationPinner({
         ) : null}
       </div>
 
+      <p className="mt-2 text-xs leading-5 text-ink-500">
+        {permission === "unsupported"
+          ? "This device has no location support. Type the town and exact location instead."
+          : permission === "denied"
+            ? "Location is blocked for this site. Allow it in your browser or phone settings, then try again."
+            : permission === "granted"
+              ? "Location permission is already allowed for Findora on this device."
+              : "Your phone will ask for location permission the first time you press the button."}
+      </p>
+
       <div aria-live="polite" className="mt-3 space-y-2">
         {displayCoordinates ? (
           <div className="rounded-xl border border-sage-300 bg-white p-3">
@@ -180,6 +305,14 @@ export function LocationPinner({
                 ? `Phone accuracy: about ${formatAccuracy(accuracy)}.`
                 : "Accuracy was not recorded for this saved pin."}
             </p>
+            {match ? (
+              <p className="mt-1 text-xs font-medium text-teal-800">
+                Matched area: {match.name}
+                {match.town_name && match.type !== "town" ? `, ${match.town_name}` : ""}
+                {match.county ? ` · ${match.county}` : ""}
+              </p>
+            ) : null}
+            {matchNote ? <p className="mt-1 text-xs leading-5 text-ink-500">{matchNote}</p> : null}
           </div>
         ) : (
           <p className="text-xs text-ink-500">

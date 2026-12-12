@@ -14,13 +14,14 @@ import {
 } from "lucide-react";
 
 import { useAuth, useToast } from "@/components/providers";
+import { LocationAutocomplete, type LocationSuggestion } from "@/components/locations/location-autocomplete";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState, InlineNote, Skeleton } from "@/components/ui/feedback";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { PageHeader } from "@/components/ui/page";
 import { api, errorMessage, validationDetails } from "@/lib/api";
-import type { NotificationPreferences, OptionsPayload, UserSession } from "@/lib/types";
+import type { NotificationPreferences, UserSession } from "@/lib/types";
 import { formatDateTime, titleize } from "@/lib/utils";
 
 export default function ProfilePage() {
@@ -35,18 +36,13 @@ export default function ProfilePage() {
     preferred_contact: "phone",
     locale: "en",
     town_id: "",
+    location_text: "",
     marketing_consent: false,
   });
   const [saving, setSaving] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ current_password: "", new_password: "" });
   const [changingPassword, setChangingPassword] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
-
-  const optionsQuery = useQuery({
-    queryKey: ["location-options"],
-    queryFn: () => api.get<OptionsPayload>("/locations/options"),
-    staleTime: 5 * 60_000,
-  });
 
   const sessionsQuery = useQuery({
     queryKey: ["user-sessions"],
@@ -68,6 +64,7 @@ export default function ProfilePage() {
       preferred_contact: user.profile?.preferred_contact ?? "phone",
       locale: user.profile?.locale ?? "en",
       town_id: user.profile?.town_id ?? "",
+      location_text: user.profile?.location_text ?? "",
       marketing_consent: user.profile?.marketing_consent ?? false,
     });
   }, [user]);
@@ -84,6 +81,7 @@ export default function ProfilePage() {
         preferred_contact: form.preferred_contact,
         locale: form.locale,
         town_id: form.town_id || null,
+        location_text: form.location_text.trim() || null,
         marketing_consent: form.marketing_consent,
       });
       await refresh();
@@ -214,20 +212,27 @@ export default function ProfilePage() {
                     <option value="email">Email</option>
                   </Select>
                 </Field>
-                <Field label="Home town" htmlFor="profile-town" hint="Used to prioritise local results and assistance.">
-                  <Select
+                <Field
+                  label="Home location"
+                  htmlFor="profile-town"
+                  hint="Type freely. Suggestions come from real towns and neighbourhoods; picking one also sets your town."
+                >
+                  <LocationAutocomplete
                     id="profile-town"
-                    value={form.town_id}
-                    onChange={(event) => setForm({ ...form, town_id: event.target.value })}
-                  >
-                    <option value="">Not set</option>
-                    {(optionsQuery.data?.towns ?? []).map((town) => (
-                      <option key={town.id} value={town.id}>
-                        {town.name}
-                        {town.county ? ` (${town.county})` : ""}
-                      </option>
-                    ))}
-                  </Select>
+                    value={form.location_text}
+                    onChange={(value) => setForm({ ...form, location_text: value })}
+                    onSelect={(suggestion: LocationSuggestion) =>
+                      setForm((current) => ({
+                        ...current,
+                        location_text: suggestion.name,
+                        town_id:
+                          suggestion.type === "town"
+                            ? suggestion.id
+                            : suggestion.town_id ?? current.town_id,
+                      }))
+                    }
+                    placeholder="e.g. Kasarani, Nairobi"
+                  />
                 </Field>
               </div>
 

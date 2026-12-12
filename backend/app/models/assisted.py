@@ -47,6 +47,7 @@ class SearchRequest(Base, UUIDMixin, TimestampMixin):
     landmark_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("landmarks.id")
     )
+    location_text: Mapped[str | None] = mapped_column(String(255))
     budget_min: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     budget_max: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     property_type: Mapped[str | None] = mapped_column(String(60))

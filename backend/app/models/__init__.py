@@ -28,6 +28,7 @@ from app.models.communications import (
     Notification,
     NotificationDeliveryLog,
     NotificationPreference,
+    PushSubscription,
     SupportTicket,
 )
 from app.models.finance import (
@@ -121,6 +122,7 @@ __all__ = [
     "Notification",
     "NotificationDeliveryLog",
     "NotificationPreference",
+    "PushSubscription",
     "PartnerAssignment",
     "PartnerPerformanceRecord",
     "PartnerProfile",

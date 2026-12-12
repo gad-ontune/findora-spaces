@@ -31,10 +31,30 @@ class NotificationPreference(Base, UUIDMixin, TimestampMixin):
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), unique=True
     )
     in_app: Mapped[bool] = mapped_column(Boolean, default=True)
+    push: Mapped[bool] = mapped_column(Boolean, default=True)
     sms: Mapped[bool] = mapped_column(Boolean, default=True)
     email: Mapped[bool] = mapped_column(Boolean, default=False)
     whatsapp: Mapped[bool] = mapped_column(Boolean, default=False)
     marketing: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class PushSubscription(Base, UUIDMixin, TimestampMixin):
+    """A browser or phone push endpoint owned by a signed-in user.
+
+    Browsers rotate endpoints; the unique endpoint lets a re-subscribe update
+    the existing row instead of creating duplicate deliveries.
+    """
+
+    __tablename__ = "push_subscriptions"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    endpoint: Mapped[str] = mapped_column(String(2048), unique=True, index=True)
+    p256dh: Mapped[str] = mapped_column(String(255))
+    auth: Mapped[str] = mapped_column(String(255))
+    user_agent: Mapped[str | None] = mapped_column(String(500))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class NotificationDeliveryLog(Base, UUIDMixin):

@@ -3,6 +3,7 @@ const VERSION = "findora-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const MEDIA_CACHE = `${VERSION}-media`;
 const OFFLINE_URL = "/offline";
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 const PRECACHE = ["/", "/offline", "/manifest.webmanifest", "/icons/icon-192.png"];
 
@@ -35,6 +36,9 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Development servers must never serve cached pages or chunks.
+  if (LOCAL_HOSTS.has(url.hostname)) return;
 
   // Never cache authenticated areas or API responses.
   if (
@@ -78,4 +82,44 @@ self.addEventListener("fetch", (event) => {
       }),
     );
   }
+});
+
+/* -------------------------------------------------------------------------- */
+/*                       Push notifications (phone alerts)                    */
+/* -------------------------------------------------------------------------- */
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : "" };
+  }
+  const title = payload.title || "Findora Spaces";
+  const options = {
+    body: payload.body || "You have a new update from Findora.",
+    icon: payload.icon || "/icons/icon-192.png",
+    badge: payload.badge || "/icons/icon-192.png",
+    tag: payload.tag || undefined,
+    renotify: Boolean(payload.tag),
+    data: { url: payload.url || "/dashboard/notifications", ...(payload.data || {}) },
+    vibrate: [80, 40, 80],
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/dashboard/notifications";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.navigate(target).catch(() => {});
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });

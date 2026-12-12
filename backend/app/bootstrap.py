@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.permissions import DEFAULT_PERMISSIONS, ROLE_DEFINITIONS
@@ -87,7 +87,22 @@ def get_setting(db: Session, key: str, default=None):
 
 
 def bootstrap(db: Session) -> None:
-    ensure_rbac(db)
-    ensure_settings(db)
-    ensure_default_plans(db)
-    db.commit()
+    """Seed shared reference data exactly once across concurrent workers.
+
+    Several API workers and replicas start at the same time. A Postgres
+    advisory lock serialises them so unique permission/role/plan rows are not
+    inserted twice; the lock is released even if seeding fails.
+    """
+    lock_key = 728194
+    locked = db.get_bind().dialect.name == "postgresql"
+    if locked:
+        db.execute(text("SELECT pg_advisory_lock(:key)"), {"key": lock_key})
+    try:
+        ensure_rbac(db)
+        ensure_settings(db)
+        ensure_default_plans(db)
+        db.commit()
+    finally:
+        if locked:
+            db.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": lock_key})
+            db.commit()

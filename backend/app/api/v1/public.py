@@ -119,7 +119,19 @@ def homepage(db: Session = Depends(get_db)):
     featured = search_properties(db, featured=True, sort="featured", page_size=6)
     recent = search_properties(db, sort="newest", page_size=8)
     confirmed = search_properties(db, sort="freshness", page_size=8)
-    for_sale = search_properties(db, listing_type="sale", sort="newest", page_size=4)
+    for_sale = search_properties(db, listing_type="sale", sort="newest", page_size=6)
+    homes_for_rent = search_properties(
+        db, category="residential", listing_type="rent", sort="newest", page_size=6
+    )
+    business_for_rent = search_properties(
+        db, category="commercial", listing_type="rent", sort="newest", page_size=6
+    )
+    total_homes_for_rent = _count(
+        db, *fresh, Property.category == "residential", Property.listing_type == "rent"
+    )
+    total_business_for_rent = _count(
+        db, *fresh, Property.category == "commercial", Property.listing_type == "rent"
+    )
 
     type_rows = db.execute(
         select(Property.category, Property.property_type, func.count(Property.id))
@@ -232,6 +244,16 @@ def homepage(db: Session = Depends(get_db)):
         "featured": featured["items"],
         "recently_added": recent["items"],
         "recently_confirmed": confirmed["items"],
+        "homes_for_rent": {
+            "total_available": total_homes_for_rent,
+            "items": homes_for_rent["items"],
+            "href": "/properties?category=residential&listing_type=rent",
+        },
+        "business_for_rent": {
+            "total_available": total_business_for_rent,
+            "items": business_for_rent["items"],
+            "href": "/properties?category=commercial&listing_type=rent",
+        },
         "for_sale": {
             "total_available": total_for_sale,
             "items": for_sale["items"],

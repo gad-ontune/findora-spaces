@@ -163,7 +163,8 @@ export default function AssistedRequestDetailPage() {
     );
   }
 
-  const place = [request.neighbourhood, request.town].filter(Boolean).join(", ");
+  const place =
+    request.location_text || [request.neighbourhood, request.town].filter(Boolean).join(", ");
   const canCancel = !["completed", "cancelled"].includes(request.status);
   const timeline = [...request.status_history].sort(
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),

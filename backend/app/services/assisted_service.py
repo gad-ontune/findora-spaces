@@ -202,6 +202,7 @@ def create_request(
         town_id=town_id,
         neighbourhood_id=uuid.UUID(payload.neighbourhood_id) if payload.neighbourhood_id else None,
         landmark_id=uuid.UUID(payload.landmark_id) if payload.landmark_id else None,
+        location_text=payload.location_text.strip() if payload.location_text else None,
         budget_min=payload.budget_min,
         budget_max=payload.budget_max,
         property_type=payload.property_type,

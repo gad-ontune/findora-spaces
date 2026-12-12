@@ -24,6 +24,7 @@ type TrackPayload = {
     status: string;
     category: "residential" | "commercial";
     town: string | null;
+    location_text: string | null;
     neighbourhood: string | null;
     budget_min: number | null;
     budget_max: number | null;
@@ -62,7 +63,8 @@ export default async function TrackRequestPage({
   if (!payload) notFound();
 
   const request = payload.request;
-  const place = [request.neighbourhood, request.town].filter(Boolean).join(", ");
+  const place =
+    request.location_text || [request.neighbourhood, request.town].filter(Boolean).join(", ");
   const timeline = [...request.status_history].sort(
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );

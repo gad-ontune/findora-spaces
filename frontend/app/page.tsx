@@ -24,11 +24,11 @@ import {
 import { GuestOnly } from "@/components/auth/guest-only";
 import { HeroSearch } from "@/components/home/hero-search";
 import { SignedInHomeBanner } from "@/components/home/signed-in-banner";
-import { PropertyCard } from "@/components/property/property-card";
+import { PropertyRail } from "@/components/property/property-rail";
 import { LinkButton } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SectionHeading } from "@/components/ui/page";
-import type { ConfigPayload, HomePayload, TypeOption } from "@/lib/types";
+import type { ConfigPayload, HomePayload, PropertySummary, TypeOption } from "@/lib/types";
 import { serverFetch } from "@/lib/server-api";
 import { formatNumber } from "@/lib/utils";
 
@@ -52,22 +52,29 @@ const TYPE_ICONS: Record<string, React.ReactNode> = {
   godown: <Warehouse className="h-5 w-5" />,
 };
 
+function groupByCategory(items: PropertySummary[]): PropertySummary[] {
+  const order: Record<string, number> = { residential: 0, commercial: 1 };
+  return [...items].sort((a, b) => (order[a.category] ?? 2) - (order[b.category] ?? 2));
+}
+
 function TypeTile({ type, category }: { type: TypeOption; category: string }) {
   return (
     <Link
       href={`/properties?category=${category}&property_type=${type.value}`}
-      className="neu-card group flex items-center gap-3 rounded-xl p-3.5 hover:border-teal-600/30"
+      className="neu-card group flex h-full flex-col items-start gap-2 rounded-xl p-3 hover:border-teal-600/30 lg:flex-row lg:items-center lg:gap-3 lg:p-3.5"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ivory-200 text-teal-700 transition group-hover:bg-teal-700 group-hover:text-white">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ivory-200 text-teal-700 transition group-hover:bg-teal-700 group-hover:text-white lg:h-10 lg:w-10 lg:rounded-xl">
         {TYPE_ICONS[type.value] ?? <House className="h-5 w-5" />}
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold text-ink-800">{type.label}</span>
-        <span className="mt-0.5 block text-xs text-ink-400">
+        <span className="block text-[13px] font-semibold leading-4 text-ink-800 lg:truncate lg:text-sm">
+          {type.label}
+        </span>
+        <span className="mt-0.5 block text-[11px] leading-4 text-ink-500 lg:text-xs lg:text-ink-400">
           {type.count !== undefined ? `${type.count} available` : type.description}
         </span>
       </span>
-      <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-ink-300 transition group-hover:text-teal-600" aria-hidden="true" />
+      <ArrowRight className="ml-auto hidden h-4 w-4 shrink-0 text-ink-300 transition group-hover:text-teal-600 lg:block" aria-hidden="true" />
     </Link>
   );
 }
@@ -79,7 +86,6 @@ export default async function HomePage() {
   ]);
 
   const heroProperty = home?.featured?.[0] ?? home?.recently_confirmed?.[0] ?? null;
-  const townNames = (config?.towns ?? []).map((town) => town.name);
 
   if (!home) {
     return (
@@ -142,7 +148,7 @@ export default async function HomePage() {
                 {home.hero.subheadline}
               </p>
               <div className="mt-6 max-w-2xl">
-                <HeroSearch townNames={townNames} />
+                <HeroSearch />
               </div>
               <dl className="mt-6 grid max-w-xl grid-cols-2 gap-4 border-t border-teal-700/70 pt-5 sm:grid-cols-4">
                 <div>
@@ -258,30 +264,47 @@ export default async function HomePage() {
             title="Start with the kind of space you need"
             description="Residential and commercial discovery share the same verification and freshness standards."
           />
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-ink-900">Homes</h3>
-                <Link href="/properties?category=residential" className="text-xs font-semibold text-teal-700 hover:underline">
-                  All residential
+          <div className="grid grid-cols-2 gap-3 sm:gap-8">
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center justify-between gap-2 sm:mb-3">
+                <h3 className="font-display text-sm font-bold leading-tight text-ink-900 sm:text-base">Homes</h3>
+                <Link
+                  href="/properties?category=residential"
+                  className="inline-flex items-center text-xs font-semibold text-teal-700 hover:underline"
+                  aria-label="Browse all residential"
+                >
+                  <span className="hidden sm:inline">All residential</span>
+                  <ArrowRight className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
                 </Link>
               </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {home.residential_types.slice(0, 8).map((type) => (
-                  <TypeTile key={type.value} type={type} category="residential" />
+              <div className="grid gap-2 sm:grid-cols-2 sm:gap-2.5">
+                {home.residential_types.slice(0, 8).map((type, index) => (
+                  <div key={type.value} className={index >= 6 ? "max-sm:hidden" : undefined}>
+                    <TypeTile type={type} category="residential" />
+                  </div>
                 ))}
               </div>
             </div>
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-ink-900">Business premises</h3>
-                <Link href="/properties?category=commercial" className="text-xs font-semibold text-teal-700 hover:underline">
-                  All commercial
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center justify-between gap-2 sm:mb-3">
+                <h3 className="font-display text-sm font-bold leading-tight text-ink-900 sm:text-base">
+                  <span className="sm:hidden">Business</span>
+                  <span className="hidden sm:inline">Business premises</span>
+                </h3>
+                <Link
+                  href="/properties?category=commercial"
+                  className="inline-flex items-center text-xs font-semibold text-teal-700 hover:underline"
+                  aria-label="Browse all business premises"
+                >
+                  <span className="hidden sm:inline">All commercial</span>
+                  <ArrowRight className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
                 </Link>
               </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {home.commercial_types.slice(0, 8).map((type) => (
-                  <TypeTile key={type.value} type={type} category="commercial" />
+              <div className="grid gap-2 sm:grid-cols-2 sm:gap-2.5">
+                {home.commercial_types.slice(0, 8).map((type, index) => (
+                  <div key={type.value} className={index >= 6 ? "max-sm:hidden" : undefined}>
+                    <TypeTile type={type} category="commercial" />
+                  </div>
                 ))}
               </div>
             </div>
@@ -289,43 +312,52 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Featured */}
-      {home.featured.length > 0 ? (
+      {/* Homes for rent */}
+      {home.homes_for_rent && home.homes_for_rent.items.length > 0 ? (
         <section className="container-page py-12 sm:py-16">
           <SectionHeading
-            eyebrow="Freshly confirmed"
-            title="Spaces worth a closer look"
-            description="Promoted listings still pass the same approval and availability checks as every other result."
-            href="/properties?featured=true"
+            eyebrow="Residential"
+            title="Homes to rent"
+            description="Bedsitters, family houses and apartments with the rent, deposit and availability already confirmed."
+            href={home.homes_for_rent.href}
+            hrefLabel={`All ${formatNumber(home.homes_for_rent.total_available)} homes`}
           />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {home.featured.slice(0, 6).map((property) => (
-              <PropertyCard key={property.id} property={property} />
-            ))}
+          <PropertyRail properties={home.homes_for_rent.items} />
+        </section>
+      ) : null}
+
+      {/* Business premises */}
+      {home.business_for_rent && home.business_for_rent.items.length > 0 ? (
+        <section className="border-y border-ink-900/10 bg-ivory-100">
+          <div className="container-page py-12 sm:py-16">
+            <SectionHeading
+              eyebrow="Commercial"
+              title="Shops, offices and business premises"
+              description="Retail, workspace and storage with rent, permitted business use and availability shown upfront."
+              href={home.business_for_rent.href}
+              hrefLabel={`All ${formatNumber(home.business_for_rent.total_available)} business spaces`}
+            />
+            <PropertyRail properties={home.business_for_rent.items} />
           </div>
         </section>
       ) : null}
 
       {/* For sale */}
       {home.for_sale && home.for_sale.items.length > 0 ? (
-        <section className="relative overflow-hidden border-y border-ink-900/10 bg-gradient-to-br from-ivory-100 via-white to-sage-100/70">
+        <section className="relative overflow-hidden border-b border-ink-900/10 bg-gradient-to-br from-ivory-100 via-white to-sage-100/70">
           <div
             className="pointer-events-none absolute -right-24 top-0 h-72 w-72 rounded-full bg-sage-300/25 blur-3xl"
             aria-hidden="true"
           />
           <div className="container-page relative py-12 sm:py-16">
             <SectionHeading
-              eyebrow="Shops, homes and whole buildings"
+              eyebrow="For sale"
               title="Buy the whole thing — stock, fittings and all"
-              description="Sellers can list a shop with its inventory, a family home or an entire apartment or commercial building. Every price is the total asking price, and each listing says what is included."
+              description="Shops with their inventory, family homes, apartment blocks and entire commercial buildings. Every price is the total asking price, and each listing says what is included."
               href={home.for_sale.href}
               hrefLabel="Browse everything for sale"
             />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {home.for_sale.items.slice(0, 3).map((property) => (
-                <PropertyCard key={property.id} property={property} />
-              ))}
-            </div>
+            <PropertyRail properties={home.for_sale.items.slice(0, 6)} />
             <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-medium text-ink-600">
               <span className="rounded-full border border-ink-900/10 bg-white px-3 py-1.5 shadow-sm">
                 Shop stock and fittings
@@ -341,21 +373,30 @@ export default async function HomePage() {
         </section>
       ) : null}
 
+      {/* Featured */}
+      {home.featured.length > 0 ? (
+        <section className="container-page py-12 sm:py-16">
+          <SectionHeading
+            eyebrow="Freshly confirmed"
+            title="Spaces worth a closer look"
+            description="Promoted listings pass the same approval and availability checks as every other result. Similar categories sit together."
+            href="/properties?featured=true"
+          />
+          <PropertyRail properties={groupByCategory(home.featured)} />
+        </section>
+      ) : null}
+
       {/* Recent + locations */}
       <section className="container-page py-12 sm:py-16">
         <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr]">
-          <div>
+          <div className="min-w-0">
             <SectionHeading
               eyebrow="Recently added"
               title="New on Findora"
-              description="New listings appear only after moderation and availability confirmation."
+              description="New listings appear only after moderation and availability confirmation, grouped the same way."
               href="/properties?sort=newest"
             />
-            <div className="grid gap-5 sm:grid-cols-2">
-              {home.recently_added.slice(0, 4).map((property) => (
-                <PropertyCard key={property.id} property={property} />
-              ))}
-            </div>
+            <PropertyRail properties={groupByCategory(home.recently_added).slice(0, 4)} desktopColumns={2} />
           </div>
           <div>
             <SectionHeading eyebrow="Where to look" title="Popular places" />

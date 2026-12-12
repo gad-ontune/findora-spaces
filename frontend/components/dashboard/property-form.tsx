@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { LocationPinner } from "@/components/dashboard/location-pinner";
+import { LocationAutocomplete, type LocationSuggestion } from "@/components/locations/location-autocomplete";
 import { useAuth, useToast } from "@/components/providers";
 import { Button, LinkButton } from "@/components/ui/button";
 import { InlineNote } from "@/components/ui/feedback";
@@ -42,6 +43,7 @@ type FormState = {
   listing_type: "rent" | "sale";
   inventory_details: string;
   town_id: string;
+  town_query: string;
   neighbourhood_id: string;
   landmark_id: string;
   address_line: string;
@@ -101,6 +103,7 @@ const EMPTY_FORM: FormState = {
   listing_type: "rent",
   inventory_details: "",
   town_id: "",
+  town_query: "",
   neighbourhood_id: "",
   landmark_id: "",
   address_line: "",
@@ -195,6 +198,7 @@ function formFromProperty(property: PropertyDetail): FormState {
     listing_type: property.listing_type ?? "rent",
     inventory_details: property.inventory_details ?? "",
     town_id: property.location.town_id,
+    town_query: property.location.town,
     neighbourhood_id: property.location.neighbourhood_id ?? "",
     landmark_id: property.location.landmark_id ?? "",
     address_line: property.location.address_line ?? "",
@@ -772,8 +776,8 @@ export function PropertyForm({
               className="min-h-36"
               placeholder={
                 form.listing_type === "sale"
-                  ? "Describe the property, its condition, why it is being sold, what is nearby and anything a buyer should check before viewing."
-                  : "Describe the space, its condition, what is nearby and anything a seeker should know before viewing."
+                  ? "Describe the property, its condition, what is nearby and what a buyer should check before viewing."
+                  : "Describe the space, its condition, what is nearby and what a seeker should know before viewing."
               }
             />
           </Field>
@@ -785,27 +789,37 @@ export function PropertyForm({
         description="Choose the real town and neighbourhood, then pin the exact spot with your phone if you can. Public maps use an approximate position unless you deliberately choose exact."
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Town" htmlFor="property-town" required hint={selectedTown?.county ? `${selectedTown.county} County` : undefined}>
-            <Select
+          <Field
+            label="Town or area"
+            htmlFor="property-town"
+            required
+            hint={selectedTown?.county ? `${selectedTown.county} County · pick a suggestion to set the map town` : "Type freely; pick a suggestion from the real locations list to set the town."}
+          >
+            <LocationAutocomplete
               id="property-town"
               required
-              value={form.town_id}
-              onChange={(event) => {
-                update("town_id", event.target.value);
-                update("neighbourhood_id", "");
-                update("landmark_id", "");
-                update("latitude", "");
-                update("longitude", "");
+              value={form.town_query}
+              onChange={(value) => {
+                update("town_query", value);
+                if (!value.trim()) {
+                  update("town_id", "");
+                  update("neighbourhood_id", "");
+                }
               }}
-            >
-              <option value="">Choose a town</option>
-              {towns.map((town) => (
-                <option key={town.id} value={town.id}>
-                  {town.name}
-                  {town.county ? ` (${town.county})` : ""}
-                </option>
-              ))}
-            </Select>
+              onSelect={(suggestion: LocationSuggestion) => {
+                const townId =
+                  suggestion.type === "town" ? suggestion.id : suggestion.town_id ?? "";
+                setForm((current) => ({
+                  ...current,
+                  town_query: suggestion.name,
+                  town_id: townId,
+                  neighbourhood_id:
+                    suggestion.type === "neighbourhood" ? suggestion.id : "",
+                  landmark_id: "",
+                }));
+              }}
+              placeholder="e.g. Ongata Rongai, Kajiado"
+            />
           </Field>
           <Field label="Neighbourhood" htmlFor="property-neighbourhood" hint="Optional, but it helps seekers judge the area.">
             <Select
@@ -867,6 +881,23 @@ export function PropertyForm({
             }}
             onClear={() => {
               setForm((current) => ({ ...current, latitude: "", longitude: "" }));
+            }}
+            onMatch={(match) => {
+              setForm((current) => {
+                if (!match) return current;
+                if (match.type === "neighbourhood") {
+                  return {
+                    ...current,
+                    town_id: match.town_id ?? current.town_id,
+                    town_query: match.town_name ?? current.town_query,
+                    neighbourhood_id: match.id,
+                  };
+                }
+                if (match.type === "town") {
+                  return { ...current, town_id: match.id, town_query: match.name };
+                }
+                return current;
+              });
             }}
           />
         </div>
@@ -1070,7 +1101,7 @@ export function PropertyForm({
               value={form.inventory_details}
               onChange={(event) => update("inventory_details", event.target.value)}
               className="mt-3 min-h-28 bg-white"
-              placeholder="e.g. 32 m² shop, shelving, counter, display fridge and current stock worth about KES 280,000. The shop is sold as a going concern; stock will be counted on handover day."
+              placeholder="e.g. 32 m² shop, shelving, counter, fridge and stock worth about KES 280,000. Stock is counted on handover."
             />
           </div>
         )}

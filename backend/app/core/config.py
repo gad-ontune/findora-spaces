@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     )
     redis_url: str = "redis://localhost:6380/0"
     auto_create_tables: bool = True
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+    db_pool_recycle: int = 1800
 
     session_cookie_name: str = "findora_session"
     csrf_cookie_name: str = "findora_csrf"
@@ -68,6 +71,11 @@ class Settings(BaseSettings):
     whatsapp_provider: str = "mock"
     whatsapp_token: str = ""
     whatsapp_phone_id: str = ""
+
+    push_provider: str = "mock"
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:hello@findora.co.ke"
 
     default_freshness_days: int = 14
     availability_reminder_days: int = 3
@@ -117,6 +125,14 @@ class Settings(BaseSettings):
     @property
     def trusted_host_list(self) -> list[str]:
         return [h.strip() for h in self.trusted_hosts.split(",") if h.strip()]
+
+    @property
+    def web_push_enabled(self) -> bool:
+        return (
+            self.push_provider == "webpush"
+            and bool(self.vapid_public_key)
+            and bool(self.vapid_private_key)
+        )
 
     @property
     def is_production(self) -> bool:

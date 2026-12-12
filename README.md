@@ -208,6 +208,43 @@ Development defaults are deliberately offline:
 
 To use real providers, set the corresponding credentials and callback values in `.env`. The callback endpoint is `/api/v1/payments/callback` and is protected by `MPESA_CALLBACK_SECRET`.
 
+### Phone push notifications
+
+The notification centre also delivers to the phone's notification system through the service worker (`frontend/public/sw.js`) and the Push API. Generate a VAPID key pair once and keep the private key secret:
+
+```bash
+cd backend
+.venv/bin/python - <<'PY'
+import base64
+from cryptography.hazmat.primitives import serialization
+from py_vapid import Vapid02
+
+vapid = Vapid02()
+vapid.generate_keys()
+public = vapid.public_key.public_bytes(
+    serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+)
+private = vapid.private_key.private_bytes(
+    serialization.Encoding.PEM,
+    serialization.PrivateFormat.TraditionalOpenSSL,
+    serialization.NoEncryption(),
+)
+print("VAPID_PUBLIC_KEY=" + base64.urlsafe_b64encode(public).decode().rstrip("="))
+print("VAPID_PRIVATE_KEY=" + base64.urlsafe_b64encode(private).decode())
+PY
+```
+
+Set `PUSH_PROVIDER=webpush` and both keys in `.env`. Users then press **Enable phone notifications** in the notification centre, which asks for the device permission and stores the subscription. On iPhone, the app must be added to the Home Screen before iOS allows push. With the default `PUSH_PROVIDER=mock`, in-app notifications still work and the UI explains that phone push is not configured.
+
+### Scaling
+
+- Run several Uvicorn workers per API container (`WEB_CONCURRENCY`). For multiple API containers, place them behind a load balancer and publish no fixed host port (or deploy on an orchestrator); migrations run once in the `migrate` service, so replicas do not race.
+- Each worker owns a SQLAlchemy pool: keep `WEB_CONCURRENCY × (DB_POOL_SIZE + DB_MAX_OVERFLOW)` below Postgres `max_connections`, leaving headroom for Celery and migrations. The production overlay defaults to a smaller per-worker pool.
+- Scale Celery workers separately (`--scale worker=N`) for media, notification and payment callbacks; beat must stay a single instance.
+- Put uploaded media on S3-compatible storage when running more than one host, and serve it through the CDN.
+- Redis and Postgres are the shared state; point `DATABASE_URL` and `REDIS_URL` at managed services with backups for real production traffic.
+
+
 ## Configuration notes
 
 - **Sessions:** cookie-based sessions with Argon2id password hashing and double-submit CSRF (`findora_csrf` cookie plus `X-CSRF-Token` header). Set `COOKIE_SECURE=true` behind HTTPS in production.

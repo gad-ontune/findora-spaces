@@ -25,13 +25,16 @@ import type { ConfigPayload, PropertySearchResponse } from "@/lib/types";
 import { cn, formatNumber } from "@/lib/utils";
 
 type TownOption = { id: string; name: string; county_id?: string; county?: string };
+type NeighbourhoodOption = { id: string; name: string; town_id?: string; town?: string | null };
 
 export function PropertiesExplorer({
   config,
   towns,
+  neighbourhoods = [],
 }: {
   config: ConfigPayload | null;
   towns: TownOption[];
+  neighbourhoods?: NeighbourhoodOption[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -145,6 +148,7 @@ export function PropertiesExplorer({
           value={filters}
           onApply={(next) => update(next)}
           towns={towns}
+          neighbourhoods={neighbourhoods}
           loading={isFetching}
         />
 

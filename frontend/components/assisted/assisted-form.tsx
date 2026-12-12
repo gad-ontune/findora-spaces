@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { LocationAutocomplete, type LocationSuggestion } from "@/components/locations/location-autocomplete";
 import { useAuth, useToast } from "@/components/providers";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -47,6 +48,7 @@ export function AssistedRequestForm({
     category: "residential" as "residential" | "commercial",
     county_id: "",
     town_id: "",
+    location_text: "",
     budget_min: "",
     budget_max: "",
     property_type: "",
@@ -73,13 +75,6 @@ export function AssistedRequestForm({
   const [paying, setPaying] = useState(false);
   const [paid, setPaid] = useState(false);
 
-  const towns = useMemo(() => {
-    if (!options) return [];
-    return form.county_id
-      ? options.towns.filter((town) => town.county_id === form.county_id)
-      : options.towns;
-  }, [options, form.county_id]);
-
   const types = config?.property_types
     ? form.category === "commercial"
       ? config.property_types.commercial
@@ -103,6 +98,7 @@ export function AssistedRequestForm({
         category: form.category,
         county_id: form.county_id || null,
         town_id: form.town_id || null,
+        location_text: form.location_text.trim() || null,
         budget_min: form.budget_min ? Number(form.budget_min) : null,
         budget_max: Number(form.budget_max),
         property_type: form.property_type || null,
@@ -308,16 +304,27 @@ export function AssistedRequestForm({
             ))}
           </Select>
         </Field>
-        <Field label="Town or city" htmlFor="assisted-town">
-          <Select id="assisted-town" value={form.town_id} onChange={(event) => set("town_id", event.target.value)}>
-            <option value="">Any town</option>
-            {towns.map((town) => (
-              <option key={town.id} value={town.id}>
-                {town.name}
-                {town.county ? ` (${town.county})` : ""}
-              </option>
-            ))}
-          </Select>
+        <Field
+          label="Town, estate or exact location"
+          htmlFor="assisted-town"
+          hint="Type freely. Pick a suggestion to match a real town or neighbourhood."
+        >
+          <LocationAutocomplete
+            id="assisted-town"
+            value={form.location_text}
+            onChange={(value) => set("location_text", value)}
+            onSelect={(suggestion: LocationSuggestion) =>
+              setForm((current) => ({
+                ...current,
+                location_text: suggestion.name,
+                town_id:
+                  suggestion.type === "town"
+                    ? suggestion.id
+                    : suggestion.town_id ?? current.town_id,
+              }))
+            }
+            placeholder="e.g. Kikuyu, Kiambu"
+          />
         </Field>
       </div>
 
@@ -496,7 +503,7 @@ export function AssistedRequestForm({
             id="assisted-requirements"
             value={form.requirements}
             onChange={(event) => set("requirements", event.target.value)}
-            placeholder="e.g. Quiet compound, secure water, within walking distance of the market. I work nights and need a safe entrance."
+            placeholder="e.g. Quiet compound, secure water, near the market. I need a safe entrance at night."
             maxLength={3000}
           />
         </Field>

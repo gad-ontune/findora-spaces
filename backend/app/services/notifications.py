@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.integrations.messaging import send_email, send_sms, send_whatsapp
 from app.models import Notification, NotificationDeliveryLog, NotificationPreference, User
+from app.services.push import send_notification_push
 
 logger = logging.getLogger("findora.notifications")
 
@@ -39,6 +41,8 @@ def create_notification(
     channels = channels or ["in_app"]
     pref = get_preferences(db, user.id)
     allowed: list[str] = ["in_app"]
+    if pref.push:
+        allowed.append("push")
     if "sms" in channels and pref.sms:
         allowed.append("sms")
     if "email" in channels and pref.email and user.email:
@@ -59,6 +63,42 @@ def create_notification(
     db.flush()
     for channel in allowed:
         if channel == "in_app":
+            continue
+        if channel == "push":
+            log = NotificationDeliveryLog(
+                notification_id=note.id,
+                channel="push",
+                recipient=f"user:{user.id}",
+                status="queued",
+            )
+            db.add(log)
+            db.flush()
+            if not settings.web_push_enabled:
+                log.status = "skipped"
+                log.error = "Web push is not configured on this server."
+                continue
+            if settings.is_production:
+                try:
+                    from app.workers.tasks import deliver_notification_log
+
+                    deliver_notification_log.delay(str(log.id))
+                except Exception:  # pragma: no cover - broker unavailable
+                    log.status = "failed"
+                    log.error = "Push worker unavailable."
+                    logger.warning(
+                        "Push queued; worker unavailable",
+                        extra={"extra_fields": {"log_id": str(log.id)}},
+                    )
+            else:
+                try:
+                    sent, failed, removed = send_notification_push(db, note)
+                    log.status = "sent" if sent else ("skipped" if not failed else "failed")
+                    log.provider_reference = f"webpush:{sent}:{failed}:{removed}"
+                    log.sent_at = datetime.now(UTC) if sent else None
+                except Exception as exc:  # never break the caller
+                    log.status = "failed"
+                    log.error = str(exc)[:1000]
+                    logger.warning("Push delivery failed: %s", exc)
             continue
         recipient = user.phone if channel in {"sms", "whatsapp"} else (user.email or "")
         log = NotificationDeliveryLog(

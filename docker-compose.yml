@@ -66,7 +66,6 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: findora-worker
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://findora:${POSTGRES_PASSWORD:-findora_dev_password}@db:5432/findora
@@ -85,7 +84,6 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: findora-beat
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://findora:${POSTGRES_PASSWORD:-findora_dev_password}@db:5432/findora

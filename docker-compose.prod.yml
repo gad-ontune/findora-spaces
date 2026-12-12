@@ -6,6 +6,11 @@
 # auto table creation, insecure cookies) and runs the API with multiple workers.
 # Set the real secrets and URLs in .env first; the API refuses to boot with
 # development-grade values when ENVIRONMENT=production.
+#
+# Scaling: `docker compose ... up -d --scale api=4`. Migrations run once in the
+# short-lived `migrate` service, so replicas never race each other. Keep
+# WEB_CONCURRENCY x DB_POOL_SIZE (plus overflow) below the database's
+# max_connections, and give each worker its own pool budget.
 x-production-env: &production-env
   ENVIRONMENT: production
   DEBUG: "false"
@@ -15,29 +20,73 @@ x-production-env: &production-env
   AUTO_CREATE_TABLES: "false"
   FRONTEND_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
   CORS_ORIGINS: ${PUBLIC_SITE_URL:-http://localhost:3000}
+  DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
+  DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
+  DB_POOL_RECYCLE: ${DB_POOL_RECYCLE:-1800}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      <<: *production-env
+      DATABASE_URL: postgresql+psycopg://findora:${POSTGRES_PASSWORD:-findora_dev_password}@db:5432/findora
+    command: alembic upgrade head
+    restart: "no"
+    logging: *default-logging
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     environment:
       <<: *production-env
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
       TRUSTED_HOSTS: ${TRUSTED_HOSTS:-}
     command: >
-      sh -c "alembic upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000
-             --workers $${WEB_CONCURRENCY:-2}
-             --proxy-headers --forwarded-allow-ips=*"
+      uvicorn app.main:app --host 0.0.0.0 --port 8000
+      --workers $${WEB_CONCURRENCY:-2}
+      --proxy-headers --forwarded-allow-ips=*
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 30s
+    logging: *default-logging
 
   worker:
     environment:
       <<: *production-env
+    command: >
+      sh -c "celery -A app.workers.celery_app worker --loglevel=info
+      --concurrency $${WORKER_CONCURRENCY:-2}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 60s
+    logging: *default-logging
 
   beat:
     environment:
       <<: *production-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    logging: *default-logging
 
   frontend:
     environment:
       BACKEND_URL: http://api:8000
       NEXT_PUBLIC_API_BASE: /api/v1
       NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *default-logging

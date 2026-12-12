@@ -200,7 +200,7 @@ body {
   }
 
   .field {
-    @apply w-full rounded-xl border border-ink-900/15 bg-white px-3.5 py-2.5 text-[16px] text-ink-800 shadow-sm outline-none transition placeholder:text-ink-300 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 disabled:cursor-not-allowed disabled:bg-ink-50;
+    @apply w-full rounded-xl border border-ink-900/15 bg-white px-3.5 py-2.5 text-[16px] text-ink-800 shadow-sm outline-none transition placeholder:text-[13px] placeholder:leading-5 placeholder:text-ink-300 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 disabled:cursor-not-allowed disabled:bg-ink-50;
   }
 
   .field-error {
@@ -216,7 +216,7 @@ body {
   }
 
   .prose-findora {
-    @apply text-[16px] font-medium leading-7 text-ink-600;
+    @apply text-[15px] font-medium leading-7 text-ink-600;
   }
 }
 

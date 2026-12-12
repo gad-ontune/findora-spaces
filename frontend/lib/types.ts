@@ -245,6 +245,12 @@ export type PropertySearchResponse = {
   visibility_note: string;
 };
 
+export type HomeListingSection = {
+  total_available: number;
+  items: PropertySummary[];
+  href: string;
+};
+
 export type HomePayload = {
   hero: {
     headline: string;
@@ -259,11 +265,9 @@ export type HomePayload = {
   featured: PropertySummary[];
   recently_added: PropertySummary[];
   recently_confirmed: PropertySummary[];
-  for_sale?: {
-    total_available: number;
-    items: PropertySummary[];
-    href: string;
-  };
+  homes_for_rent?: HomeListingSection;
+  business_for_rent?: HomeListingSection;
+  for_sale?: HomeListingSection;
   popular_locations: {
     id: string;
     name: string;
@@ -332,6 +336,7 @@ export type UserProfile = {
   whatsapp: string | null;
   locale: string;
   town_id: string | null;
+  location_text: string | null;
   marketing_consent: boolean;
 };
 
@@ -498,6 +503,7 @@ export type SearchRequest = {
   category: Category;
   town: string | null;
   town_id: string | null;
+  location_text: string | null;
   neighbourhood: string | null;
   landmark: string | null;
   budget_min: number | null;
@@ -759,6 +765,7 @@ export type SeekerOverview = {
 
 export type NotificationPreferences = {
   in_app: boolean;
+  push: boolean;
   sms: boolean;
   email: boolean;
   whatsapp: boolean;
