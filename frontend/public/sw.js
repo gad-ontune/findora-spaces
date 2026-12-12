@@ -1,5 +1,5 @@
 /* Findora Spaces service worker — low-data, privacy-aware caching. */
-const VERSION = "findora-v1";
+const VERSION = "findora-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const MEDIA_CACHE = `${VERSION}-media`;
 const OFFLINE_URL = "/offline";
@@ -24,7 +24,9 @@ self.addEventListener("activate", (event) => {
 });
 
 function isCacheableMedia(url) {
-  return url.pathname.startsWith("/media/") || url.pathname.startsWith("/_next/static/");
+  // Only property media is cached. Next.js chunks are versioned by the build
+  // and must never be served stale from the service worker.
+  return url.pathname.startsWith("/media/");
 }
 
 self.addEventListener("fetch", (event) => {
