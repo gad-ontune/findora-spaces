@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -79,6 +79,20 @@ class Settings(BaseSettings):
 
     default_freshness_days: int = 14
     availability_reminder_days: int = 3
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        """Accept the plain URLs managed hosts (Render, Heroku) hand out.
+
+        The app uses psycopg 3, so ``postgres://`` and ``postgresql://``
+        connection strings must select the psycopg dialect.
+        """
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value[len("postgres://") :]
+        if value.startswith("postgresql://"):
+            return "postgresql+psycopg://" + value[len("postgresql://") :]
+        return value
 
     @model_validator(mode="after")
     def enforce_production_hardening(self) -> "Settings":

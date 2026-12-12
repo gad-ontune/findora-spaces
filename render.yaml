@@ -1,0 +1,92 @@
+# Render Blueprint for the Findora API, background worker and scheduler.
+#
+# Create a Blueprint from this repository in the Render dashboard. Render
+# reads this file from the repository root, builds the backend Docker image
+# and asks for the values marked `sync: false` (secrets and URLs).
+#
+# The PostgreSQL database and Key Value (Redis) instance are created in the
+# Render dashboard so you can choose their plan and region there; paste their
+# connection strings into DATABASE_URL and REDIS_URL when the Blueprint asks.
+# The database must provide the PostGIS extension (see README).
+envVarGroups:
+  - name: findora-shared
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: OTP_DEBUG
+        value: "false"
+      - key: MPESA_MOCK
+        value: "false"
+      - key: AUTO_CREATE_TABLES
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: TRUSTED_HOSTS
+        sync: false
+      - key: MPESA_CALLBACK_SECRET
+        sync: false
+      - key: MPESA_CALLBACK_URL
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:hello@findora.co.ke
+      - key: PUSH_PROVIDER
+        value: webpush
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "10"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: WORKER_CONCURRENCY
+        value: "2"
+
+services:
+  - type: web
+    name: findora-api
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    preDeployCommand: alembic upgrade head
+    envVars:
+      - fromGroup: findora-shared
+
+  - type: worker
+    name: findora-worker
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: sh -c "celery -A app.workers.celery_app worker --loglevel=info --concurrency ${WORKER_CONCURRENCY:-2}"
+    envVars:
+      - fromGroup: findora-shared
+
+  - type: worker
+    name: findora-beat
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: celery -A app.workers.celery_app beat --loglevel=info
+    envVars:
+      - fromGroup: findora-shared
