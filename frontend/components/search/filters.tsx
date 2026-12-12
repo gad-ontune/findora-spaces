@@ -312,7 +312,7 @@ export function SearchFilters({
                 className={cn(
                   "rounded-lg px-2 py-1.5 text-xs font-semibold transition",
                   draft.listing_type === option.value
-                    ? "bg-white text-teal-800 shadow-sm"
+                    ? "bg-ink-900 text-white shadow-sm"
                     : "text-ink-500 hover:text-ink-800",
                 )}
                 aria-pressed={draft.listing_type === option.value}
@@ -358,7 +358,7 @@ export function SearchFilters({
                 className={cn(
                   "rounded-lg px-2 py-1.5 text-xs font-semibold transition",
                   draft.category === option.value
-                    ? "bg-white text-teal-800 shadow-sm"
+                    ? "bg-ink-900 text-white shadow-sm"
                     : "text-ink-500 hover:text-ink-800",
                 )}
                 aria-pressed={draft.category === option.value}

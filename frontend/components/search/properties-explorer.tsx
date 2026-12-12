@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Grid2X2, List, Map as MapIcon, SearchX } from "lucide-react";
+import { Grid2X2, Home, List, Map as MapIcon, SearchX, Store } from "lucide-react";
 
 import { PropertyMap } from "@/components/maps/property-map";
 import { PropertyCardSkeleton } from "@/components/property/property-card";
@@ -142,6 +142,39 @@ export function PropertiesExplorer({
           </div>
         }
       />
+
+      <div
+        className="mt-5 flex items-center gap-1 overflow-x-auto rounded-2xl border border-ink-900/10 bg-white p-1 sm:w-fit"
+        role="tablist"
+        aria-label="Property category"
+      >
+        {[
+          { value: "", label: "All spaces", icon: Grid2X2 },
+          { value: "residential", label: "Homes", icon: Home },
+          { value: "commercial", label: "Business premises", icon: Store },
+        ].map((option) => {
+          const Icon = option.icon;
+          const active = activeCategory === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => update({ ...filters, category: option.value })}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition",
+                active
+                  ? "bg-ink-900 text-white shadow-sm"
+                  : "text-ink-500 hover:bg-ink-50 hover:text-ink-800",
+              )}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[280px_1fr]">
         <SearchFilters
