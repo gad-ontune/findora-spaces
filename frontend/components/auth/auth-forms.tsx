@@ -10,7 +10,7 @@ import { useAuth } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select } from "@/components/ui/form";
 import { InlineNote } from "@/components/ui/feedback";
-import { ApiError, errorMessage, validationDetails } from "@/lib/api";
+import { api, ApiError, errorMessage, validationDetails } from "@/lib/api";
 import { dashboardForUser, safeNextPath } from "@/lib/auth-routing";
 import { cn } from "@/lib/utils";
 
@@ -135,6 +135,12 @@ export function LoginForm({ next }: { next: string | null }) {
         </div>
       </Field>
 
+      <div className="-mt-1 text-right">
+        <Link href="/forgot-password" className="text-xs font-semibold text-teal-700 hover:underline">
+          Forgot password?
+        </Link>
+      </div>
+
       <FormErrors errors={errors} />
 
       {unverified ? (
@@ -183,6 +189,175 @@ export function LoginForm({ next }: { next: string | null }) {
     </form>
   );
 }
+
+export function ForgotPasswordForm() {
+  const router = useRouter();
+  const { errors, setErrors, capture } = useAuthErrors();
+  const [step, setStep] = useState<"request" | "reset" | "done">("request");
+  const [identifier, setIdentifier] = useState("");
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const payload = identifier.includes("@")
+    ? { email: identifier.trim() }
+    : { phone: identifier.trim() };
+
+  async function requestCode(event: React.FormEvent) {
+    event.preventDefault();
+    setSubmitting(true);
+    setErrors([]);
+    try {
+      const result = await api.post<{
+        message: string;
+        otp_debug: string | null;
+        expires_in_minutes: number;
+      }>("/auth/forgot-password", payload);
+      setNotice(result.message);
+      if (result.otp_debug) {
+        setHint(result.otp_debug);
+        window.sessionStorage.setItem("findora_reset_hint", result.otp_debug);
+      }
+      setStep("reset");
+    } catch (error) {
+      capture(error);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function resetPassword(event: React.FormEvent) {
+    event.preventDefault();
+    setSubmitting(true);
+    setErrors([]);
+    try {
+      await api.post("/auth/reset-password", { ...payload, code: code.trim(), new_password: password });
+      window.sessionStorage.removeItem("findora_reset_hint");
+      setStep("done");
+    } catch (error) {
+      capture(error);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (step === "done") {
+    return (
+      <div className="space-y-4">
+        <InlineNote tone="success">
+          <span>Your password has been updated and every other session was signed out.</span>
+        </InlineNote>
+        <Button className="w-full" onClick={() => router.push("/login")}>
+          Sign in with the new password
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
+    );
+  }
+
+  if (step === "reset") {
+    return (
+      <form onSubmit={resetPassword} className="space-y-4">
+        <InlineNote tone="info">
+          <span>
+            {notice} Code expires in 10 minutes.
+            {hint ? (
+              <span className="mt-1 block font-semibold">Demo code: {hint}</span>
+            ) : null}
+          </span>
+        </InlineNote>
+        <Field label="Reset code" htmlFor="reset-code" required hint="The 6-digit code we sent to you.">
+          <Input
+            id="reset-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            required
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            placeholder="123456"
+          />
+        </Field>
+        <Field label="New password" htmlFor="reset-password" required hint="At least 8 characters with a letter and a number.">
+          <div className="relative">
+            <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+            <Input
+              id="reset-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Choose a new password"
+              className="pl-9 pr-11"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ink-400 hover:bg-ink-50 hover:text-ink-700"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </Field>
+        <FormErrors errors={errors} />
+        <Button type="submit" className="w-full" loading={submitting}>
+          Reset password
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+        <button
+          type="button"
+          onClick={() => {
+            setStep("request");
+            setCode("");
+            setPassword("");
+            setHint(null);
+          }}
+          className="w-full text-center text-xs font-semibold text-ink-500 hover:text-teal-700"
+        >
+          Use a different number or email
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <form onSubmit={requestCode} className="space-y-4">
+      <Field
+        label="Phone number or email"
+        htmlFor="forgot-identifier"
+        required
+        hint="Use the phone number or email on your Findora account."
+      >
+        <Input
+          id="forgot-identifier"
+          type="text"
+          autoComplete="username"
+          required
+          value={identifier}
+          onChange={(event) => setIdentifier(event.target.value)}
+          placeholder="+254 7XX XXX XXX or you@example.com"
+        />
+      </Field>
+      <FormErrors errors={errors} />
+      <Button type="submit" className="w-full" loading={submitting}>
+        Send reset code
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      <p className="text-center text-sm text-ink-500">
+        Remembered it?{" "}
+        <Link href="/login" className="font-semibold text-teal-700 hover:underline">
+          Back to sign in
+        </Link>
+      </p>
+    </form>
+  );
+}
+
 
 export function RegisterForm({ next, initialType }: { next: string | null; initialType?: string }) {
   const router = useRouter();
