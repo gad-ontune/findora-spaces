@@ -158,6 +158,25 @@ body {
       inset 0 1px 0 #ffffff;
   }
 
+  /* Sidebar surface: softer white glow, with the dark card accent drawn
+     vertically down both edges (dark at the top-left, mirrored bottom-right). */
+  .sidebar-accent {
+    background-image:
+      linear-gradient(180deg, #030c0e 0%, #217083 58%, rgba(33, 112, 131, 0) 100%),
+      linear-gradient(0deg, #030c0e 0%, #217083 58%, rgba(33, 112, 131, 0) 100%);
+    background-size:
+      4px 100%,
+      4px 100%;
+    background-position:
+      0 0,
+      100% 100%;
+    background-repeat: no-repeat;
+    box-shadow:
+      8px 10px 24px rgba(163, 177, 198, 0.32),
+      -4px -4px 12px rgba(255, 255, 255, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+
   .bottom-nav-shell {
     border-radius: 1.6rem;
     box-shadow:

@@ -150,7 +150,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <div className="container-page py-6 sm:py-8">
       <div className="lg:grid lg:grid-cols-[240px_1fr] lg:items-start lg:gap-8">
         <aside className="hidden lg:sticky lg:top-24 lg:block">
-          <div className="glass-panel rounded-2xl p-4">
+          <div className="glass-panel sidebar-accent rounded-2xl p-4">
             <div className="flex items-center gap-3 border-b border-ink-900/10 pb-4">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-sm font-bold text-ivory-50">
                 {initials(user.name)}

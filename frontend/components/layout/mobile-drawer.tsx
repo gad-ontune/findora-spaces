@@ -219,7 +219,7 @@ export function MobileServiceDrawer({ open, onClose }: { open: boolean; onClose:
         aria-modal={open}
         aria-label="Findora navigation"
         className={cn(
-          "glass-panel-strong absolute inset-y-0 right-0 flex w-[min(92vw,25rem)] flex-col overflow-hidden rounded-l-[2rem] border-y-0 border-r-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "glass-panel-strong sidebar-accent absolute inset-y-0 right-0 flex w-[min(92vw,25rem)] flex-col overflow-hidden rounded-l-[2rem] border-y-0 border-r-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
           open ? "translate-x-0" : "translate-x-full",
         )}
       >
