@@ -9,8 +9,11 @@ const backend =
   "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
-  // Vercel manages its own output; standalone is for the Docker/self-hosted image.
-  ...(process.env.VERCEL ? {} : { output: "standalone" as const }),
+  // Vercel and Render's native Node runtime use `next start`; the standalone
+  // bundle is only built by the Docker image.
+  ...(process.env.NEXT_OUTPUT === "standalone"
+    ? { output: "standalone" as const }
+    : {}),
   // Keep the standalone output self-contained even when a parent directory
   // contains another lockfile (which would otherwise be inferred as the root).
   outputFileTracingRoot: path.resolve(process.cwd()),

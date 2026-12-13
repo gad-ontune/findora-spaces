@@ -12,8 +12,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # needs to be a valid URL at build time; the API does not have to be running.
 ARG BACKEND_URL=http://api:8000
 ARG NEXT_PUBLIC_API_BASE=/api/v1
+ARG NEXT_OUTPUT=standalone
 ENV BACKEND_URL=${BACKEND_URL}
 ENV NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE}
+ENV NEXT_OUTPUT=${NEXT_OUTPUT}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
