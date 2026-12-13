@@ -23,6 +23,8 @@ x-production-env: &production-env
   DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
   DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
   DB_POOL_RECYCLE: ${DB_POOL_RECYCLE:-1800}
+  TASK_MODE: celery
+  RUN_SCHEDULER: "false"
 
 x-logging: &default-logging
   driver: json-file

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -65,10 +66,25 @@ async def lifespan(app: FastAPI):
         init_db()
     with SessionLocal() as db:
         bootstrap(db)
+    scheduler_task: asyncio.Task | None = None
+    if settings.run_scheduler:
+        from app.core.scheduler import scheduler_loop
+
+        scheduler_task = asyncio.create_task(scheduler_loop())
+        logger.info(
+            "In-process scheduler enabled",
+            extra={"extra_fields": {"task_mode": settings.task_mode}},
+        )
     logger.info("Findora Spaces API started", extra={"extra_fields": {"environment": settings.environment}})
-    yield
-    engine.dispose()
-    logger.info("Findora Spaces API stopped")
+    try:
+        yield
+    finally:
+        if scheduler_task is not None:
+            scheduler_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await scheduler_task
+        engine.dispose()
+        logger.info("Findora Spaces API stopped")
 
 
 app = FastAPI(
@@ -196,14 +212,15 @@ def health():
             conn.execute(text("SELECT 1"))
     except Exception:
         database_ok = False
-    try:
-        import redis
+    if settings.redis_url:
+        try:
+            import redis
 
-        client = redis.Redis.from_url(settings.redis_url, socket_connect_timeout=1)
-        redis_ok = bool(client.ping())
-        client.close()
-    except Exception:
-        redis_ok = False
+            client = redis.Redis.from_url(settings.redis_url, socket_connect_timeout=1)
+            redis_ok = bool(client.ping())
+            client.close()
+        except Exception:
+            redis_ok = False
     status = "ok" if database_ok else "degraded"
     return {
         "status": status,
@@ -211,6 +228,9 @@ def health():
         "environment": settings.environment,
         "database": database_ok,
         "redis": redis_ok,
+        "task_mode": settings.task_mode,
+        "scheduler": settings.run_scheduler,
+        "storage": "s3" if settings.s3_bucket else "local",
         "version": app.version,
     }
 

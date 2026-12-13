@@ -31,11 +31,13 @@ class RateLimiter:
         if self._redis_checked:
             return self._redis
         self._redis_checked = True
+        if not settings.redis_url:
+            return None
         try:
             client = Redis.from_url(settings.redis_url, socket_timeout=0.4, decode_responses=True)
             client.ping()
             self._redis = client
-        except RedisError:
+        except (RedisError, OSError, ValueError):
             self._redis = None
         return self._redis
 

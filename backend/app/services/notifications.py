@@ -1,15 +1,14 @@
 from __future__ import annotations
 
+import json
 import logging
-from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.integrations.messaging import send_email, send_sms, send_whatsapp
 from app.models import Notification, NotificationDeliveryLog, NotificationPreference, User
-from app.services.push import send_notification_push
+from app.services.delivery import deliver_log
 
 logger = logging.getLogger("findora.notifications")
 
@@ -21,6 +20,37 @@ def get_preferences(db: Session, user_id) -> NotificationPreference:
         db.add(pref)
         db.flush()
     return pref
+
+
+def _deliver_inline(
+    db: Session, log: NotificationDeliveryLog, notification: Notification
+) -> None:
+    try:
+        deliver_log(db, log, notification)
+    except Exception as exc:  # never break the caller's business transaction
+        log.status = "failed"
+        log.error = str(exc)[:1000]
+        logger.warning("Inline notification delivery failed: %s", exc)
+
+
+def _queue_or_deliver(
+    db: Session, log: NotificationDeliveryLog, notification: Notification
+) -> None:
+    """Use Celery when explicitly configured, otherwise deliver in-process.
+
+    A free-tier web service has no worker or Redis. Inline delivery keeps SMS,
+    email, WhatsApp and web push working without those services; the scheduled
+    retry job can still pick up failures while the service is awake.
+    """
+    if settings.task_mode == "celery":
+        try:
+            from app.workers.tasks import deliver_notification_log
+
+            deliver_notification_log.delay(str(log.id))
+            return
+        except Exception as exc:  # broker unavailable: do not lose the message
+            logger.warning("Notification worker unavailable, delivering inline: %s", exc)
+    _deliver_inline(db, log, notification)
 
 
 def create_notification(
@@ -56,7 +86,7 @@ def create_notification(
         notification_type=notification_type,
         title=title,
         body=body,
-        data=__import__("json").dumps(data or {}, default=str),
+        data=json.dumps(data or {}, default=str),
         channels=",".join(allowed),
     )
     db.add(note)
@@ -64,43 +94,9 @@ def create_notification(
     for channel in allowed:
         if channel == "in_app":
             continue
-        if channel == "push":
-            log = NotificationDeliveryLog(
-                notification_id=note.id,
-                channel="push",
-                recipient=f"user:{user.id}",
-                status="queued",
-            )
-            db.add(log)
-            db.flush()
-            if not settings.web_push_enabled:
-                log.status = "skipped"
-                log.error = "Web push is not configured on this server."
-                continue
-            if settings.is_production:
-                try:
-                    from app.workers.tasks import deliver_notification_log
-
-                    deliver_notification_log.delay(str(log.id))
-                except Exception:  # pragma: no cover - broker unavailable
-                    log.status = "failed"
-                    log.error = "Push worker unavailable."
-                    logger.warning(
-                        "Push queued; worker unavailable",
-                        extra={"extra_fields": {"log_id": str(log.id)}},
-                    )
-            else:
-                try:
-                    sent, failed, removed = send_notification_push(db, note)
-                    log.status = "sent" if sent else ("skipped" if not failed else "failed")
-                    log.provider_reference = f"webpush:{sent}:{failed}:{removed}"
-                    log.sent_at = datetime.now(UTC) if sent else None
-                except Exception as exc:  # never break the caller
-                    log.status = "failed"
-                    log.error = str(exc)[:1000]
-                    logger.warning("Push delivery failed: %s", exc)
-            continue
         recipient = user.phone if channel in {"sms", "whatsapp"} else (user.email or "")
+        if channel == "push":
+            recipient = f"user:{user.id}"
         log = NotificationDeliveryLog(
             notification_id=note.id,
             channel=channel,
@@ -109,26 +105,9 @@ def create_notification(
         )
         db.add(log)
         db.flush()
-        try:
-            if settings.sms_provider == "mock" and channel == "sms":
-                send_sms(recipient, body)
-                log.status = "sent"
-            elif settings.whatsapp_provider == "mock" and channel == "whatsapp":
-                send_whatsapp(recipient, body)
-                log.status = "sent"
-            elif settings.email_provider == "mock" and channel == "email":
-                send_email(recipient, title, body)
-                log.status = "sent"
-            else:
-                # Real providers are processed by the Celery worker.
-                try:
-                    from app.workers.tasks import deliver_notification_log
-
-                    deliver_notification_log.delay(str(log.id))
-                except Exception:  # pragma: no cover - broker unavailable
-                    logger.warning("Notification queued; worker unavailable", extra={"extra_fields": {"log_id": str(log.id)}})
-        except Exception as exc:  # never break the caller
-            log.status = "failed"
-            log.error = str(exc)[:1000]
-            logger.warning("Notification delivery failed: %s", exc)
+        if channel == "push" and not settings.web_push_enabled:
+            log.status = "skipped"
+            log.error = "Web push is not configured on this server."
+            continue
+        _queue_or_deliver(db, log, note)
     return note

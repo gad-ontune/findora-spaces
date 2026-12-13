@@ -107,6 +107,8 @@ def clean_database() -> None:
         conn.execute(text(f"TRUNCATE {table_names} RESTART IDENTITY CASCADE"))
     with SessionLocal() as db:
         bootstrap(db)
+    if not settings.redis_url:
+        return
     try:
         import redis
 

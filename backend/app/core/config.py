@@ -22,7 +22,12 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+psycopg://findora:findora_dev_password@localhost:5455/findora"
     )
-    redis_url: str = "redis://localhost:6380/0"
+    # Optional. Redis is only needed for Celery and shared rate limits. Leave it
+    # blank on a single free-tier web service; the app falls back to an
+    # in-process limiter and runs notification/maintenance work inline.
+    redis_url: str = ""
+    task_mode: Literal["inline", "celery"] = "inline"
+    run_scheduler: bool = False
     auto_create_tables: bool = True
     db_pool_size: int = 10
     db_max_overflow: int = 20
@@ -126,6 +131,12 @@ class Settings(BaseSettings):
             for origin in self.cors_origin_list
         ):
             problems.append("CORS_ORIGINS must not point at localhost")
+        if self.task_mode == "celery" and not self.redis_url:
+            problems.append("TASK_MODE=celery requires REDIS_URL")
+        if self.task_mode == "celery" and self.run_scheduler:
+            problems.append(
+                "RUN_SCHEDULER must be false with TASK_MODE=celery; use the Celery beat service"
+            )
         if problems:
             raise ValueError(
                 "Insecure production configuration: " + "; ".join(problems) + "."

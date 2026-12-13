@@ -41,6 +41,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://findora:${POSTGRES_PASSWORD:-findora_dev_password}@db:5432/findora
       REDIS_URL: redis://redis:6379/0
+      TASK_MODE: celery
+      RUN_SCHEDULER: "false"
     ports:
       - "8000:8000"
     healthcheck:

@@ -11,8 +11,8 @@ The first launch market is **Kehancha, Migori County**. The location model cover
 | Layer | Technology |
 | --- | --- |
 | API | FastAPI, SQLAlchemy 2, Alembic, Pydantic |
-| Data | PostgreSQL 16 + PostGIS 3.4, Redis 7 |
-| Async work | Celery worker and beat |
+| Data | PostgreSQL 16 + PostGIS 3.4, optional Redis 7 |
+| Async work | Inline by default; optional Celery worker and beat for paid scaling |
 | Frontend | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS |
 | Maps | MapLibre GL, with optional Google Maps via API key |
 | Tests | Pytest, API smoke suite, Playwright |
@@ -83,10 +83,10 @@ Stop the stack with `docker compose down`. Add `-v` only when you deliberately w
 ### 1. Start data stores
 
 ```bash
-docker compose up -d db redis
+docker compose up -d db
 ```
 
-Postgres is exposed on host port **5455** and Redis on **6380**.
+Postgres is exposed on host port **5455**. Redis is optional for local development; start it with `docker compose up -d redis` only if you set `TASK_MODE=celery` or want shared rate limits across multiple API processes.
 
 ### 2. Backend
 
@@ -240,9 +240,10 @@ Set `PUSH_PROVIDER=webpush` and both keys in `.env`. Users then press **Enable p
 
 - Run several Uvicorn workers per API container (`WEB_CONCURRENCY`). For multiple API containers, place them behind a load balancer and publish no fixed host port (or deploy on an orchestrator); migrations run once in the `migrate` service, so replicas do not race.
 - Each worker owns a SQLAlchemy pool: keep `WEB_CONCURRENCY × (DB_POOL_SIZE + DB_MAX_OVERFLOW)` below Postgres `max_connections`, leaving headroom for Celery and migrations. The production overlay defaults to a smaller per-worker pool.
-- Scale Celery workers separately (`--scale worker=N`) for media, notification and payment callbacks; beat must stay a single instance.
+- The free/single-service mode uses `TASK_MODE=inline` and `RUN_SCHEDULER=true`: one API process delivers notifications and runs maintenance. Keep the scheduler on exactly one instance.
+- On a paid plan, scale Celery workers separately (`--scale worker=N`) for notification and payment work; beat must stay a single instance. Set `TASK_MODE=celery` and `RUN_SCHEDULER=false`.
 - Put uploaded media on S3-compatible storage when running more than one host, and serve it through the CDN.
-- Redis and Postgres are the shared state; point `DATABASE_URL` and `REDIS_URL` at managed services with backups for real production traffic.
+- Postgres is the shared state. Redis is shared state only when Celery is enabled; point `DATABASE_URL` (and `REDIS_URL` if used) at managed services with backups for real production traffic.
 
 
 ## Deploying to Vercel (frontend) and Render (backend)
@@ -251,18 +252,31 @@ The production split is:
 
 | Part | Host | What runs there |
 | --- | --- | --- |
-| Web app | Vercel | Next.js frontend. It proxies `/api/*` and `/media/*` to the backend. |
-| API | Render Web Service (Docker) | FastAPI/Uvicorn, `backend/Dockerfile`. |
-| Background worker | Deferred on Render Free Tier | Celery: notifications, payment callbacks, media work. Re-add when upgrading (see below). |
-| Scheduler | Deferred on Render Free Tier | Exactly one Celery beat instance. Re-add when upgrading (see below). |
-| Database | Render Postgres or another PostGIS host | PostgreSQL **with PostGIS**. |
-| Cache/queue | Render Key Value | Redis for Celery and rate limiting. |
+| Web app | Vercel Free (Hobby) | Next.js frontend. It proxies `/api/*` and `/media/*` to the backend. |
+| API | Render Web Service (Docker, free) | FastAPI/Uvicorn, `backend/Dockerfile`. Notifications and scheduled upkeep run inside this process on the free plan. |
+| Background worker | Optional / paid plans | Celery for SMS, email, WhatsApp and push. Not required on the free plan. |
+| Scheduler | Optional / paid plans | Exactly one Celery beat instance. Not required on the free plan. |
+| Database | Render Postgres or another PostGIS host | PostgreSQL **with PostGIS**. Render's free Postgres expires after 30 days; Supabase/Neon free plans are alternatives. |
+| Cache/queue | Optional | Redis is only needed for Celery and shared rate limits. The free plan uses an in-process limiter. |
+| Media | S3-compatible bucket or ephemeral disk | Supabase Storage/R2 recommended. Local disk disappears when a free service restarts. |
 
 Keep the browser on the Vercel origin: `NEXT_PUBLIC_API_BASE=/api/v1` and the Next.js rewrite in `frontend/next.config.ts` proxy to Render. Pointing the browser directly at the Render API makes session cookies cross-site, and `SameSite=Lax` cookies will not be sent.
 
+This layout runs on free plans as-is. The API uses `TASK_MODE=inline` and `RUN_SCHEDULER=true`, so SMS/email/WhatsApp/push delivery and the daily maintenance jobs happen in the web process without Redis, a worker, or Celery beat. When the free service sleeps, work pauses and resumes on the next request or wake-up.
+
+**Free-tier setup at a glance**
+
+| Job | Free choice | Notes |
+| --- | --- | --- |
+| Frontend | Vercel Hobby | No card, custom domains supported. |
+| API | Render Free web service | Sleeps after inactivity; first request is slow. |
+| Database | Render Free Postgres | Expires after 30 days. Use Supabase/Neon free for longer demos. |
+| Media | Supabase Storage free | 1 GB; configure the S3 keys and `CDN_BASE_URL`. |
+| Queue/scheduler | None | Runs inside the API process. |
+
 ### 1. Backend on Render
 
-1. Create a **PostgreSQL** database and a **Key Value** (Redis) instance in the Render dashboard. Copy their **internal** connection strings.
+1. Create a **PostgreSQL** database in the Render dashboard and copy its **internal** connection string. You do **not** need Render Key Value (Redis) for the free plan; add it later only if you switch to Celery.
 2. Check PostGIS before the first deploy. The initial migration runs `CREATE EXTENSION IF NOT EXISTS postgis`; if your Postgres plan does not offer PostGIS, the migration fails. Connect with `psql` and run `CREATE EXTENSION IF NOT EXISTS postgis;`, or point `DATABASE_URL` at a PostGIS-capable provider (for example Supabase, Neon or RDS) if Render's plan does not provide it.
 3. In Render, choose **New → Blueprint** and select this repository. `render.yaml` defines only the `findora-api` web service on the free plan. Alternatively create a **Web Service** manually with:
    - Runtime: Docker
@@ -277,7 +291,6 @@ Keep the browser on the Vercel origin: `NEXT_PUBLIC_API_BASE=/api/v1` and the Ne
    | Variable | Value |
    | --- | --- |
    | `DATABASE_URL` | Postgres internal URL. Plain `postgresql://` is accepted and converted to psycopg automatically. |
-   | `REDIS_URL` | Key Value internal URL, e.g. `redis://red-...:6379`. |
    | `FRONTEND_URL` | The canonical Vercel URL, e.g. `https://findora.vercel.app` (or your domain). |
    | `CORS_ORIGINS` | The same Vercel origin(s), comma-separated. Must not contain localhost. |
    | `TRUSTED_HOSTS` | Optional comma-separated API hostnames. Leave blank to disable the Host check. |
@@ -285,33 +298,40 @@ Keep the browser on the Vercel origin: `NEXT_PUBLIC_API_BASE=/api/v1` and the Ne
    | `MPESA_CALLBACK_URL` | `https://<api-host>/api/v1/payments/callback`. |
    | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Generated once (see “Phone push notifications”). Required for phone push. |
    | `SECRET_KEY` | Generated by the Blueprint, or a long random value. |
+   | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT_URL`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `CDN_BASE_URL` | Optional but strongly recommended on free: point uploads at a free S3-compatible bucket. Without these, uploads are ephemeral. |
+   | `TASK_MODE` | `inline` for the free plan. |
+   | `RUN_SCHEDULER` | `true` for the free plan (single web instance). |
 
    Add the real provider credentials for SMS, email, WhatsApp, M-Pesa, S3 and Google sign-in when you have them. The API refuses to start in production with debug OTPs, mock M-Pesa, insecure cookies, a weak secret, localhost CORS or auto table creation.
-5. Media storage: free web services have an ephemeral filesystem and cannot attach a Render Disk, so uploaded media disappears on every restart or deploy. Configure the S3-compatible storage settings and `CDN_BASE_URL`, or accept that media is temporary while evaluating the free tier. On a paid plan you can also attach a **Render Disk** at `/app/uploads` (disks are per-instance, so S3 is still better with multiple API instances).
+5. Media storage: free web services have an ephemeral filesystem and cannot attach a Render Disk, so uploaded media disappears on every restart or deploy unless you configure object storage. The API now uploads to S3 when `S3_BUCKET` is set. A free Supabase Storage bucket (1 GB) works well: create a public bucket, create S3 access keys, set `S3_ENDPOINT_URL=https://<project>.supabase.co/storage/v1/s3`, `S3_REGION` to the project region, and `CDN_BASE_URL=https://<project>.supabase.co/storage/v1/object/public/<bucket>`. Cloudflare R2 also works. On a paid Render plan you can attach a **Render Disk** at `/app/uploads` instead (disks are per-instance, so S3 is still better with multiple API instances).
 6. Deploy, then apply the migrations. Render Free Tier has no pre-deploy command, so either:
    - From your machine, before or after the first deploy, point Alembic at the database's **external** URL:
 
      ```bash
      cd backend
-     DATABASE_URL='postgresql://...render.com/findora' .venv/bin/alembic upgrade head
+     DATABASE_URL='postgresql://user:password@host:5432/findora' .venv/bin/alembic upgrade head
      ```
 
      The app normalizes the plain `postgresql://` URL to psycopg automatically.
-   - Or open the Render **Shell** for the running service and run `alembic upgrade head`, then restart the service.
+   - Or, if your Render plan includes the **Shell**, open it for the running service and run `alembic upgrade head`, then restart the service.
 
-   If the very first deploy fails to boot because the schema does not exist yet, run the migration from your machine against the external database URL and redeploy. Once it is up, open `https://<api-host>/health` and confirm `"status": "ok"`, `"database": true`, `"redis": true`. The free web service sleeps after inactivity, so the first request after a quiet period is slow.
-7. Create the first administrator from the Render **Shell** (production does not seed demo accounts):
+   If the very first deploy fails to boot because the schema does not exist yet, run the migration from your machine against the external database URL and redeploy. Once it is up, open `https://<api-host>/health` and confirm `"status": "ok"`, `"database": true`, `"task_mode": "inline"` and `"scheduler": true`. With no `REDIS_URL`, `"redis"` is `null` and that is expected. The free web service sleeps after inactivity, so the first request after a quiet period is slow.
+7. Create the first administrator. Production does not seed demo accounts, and the free plan may not include a Shell, so run the script from your machine against the database's external URL:
 
    ```bash
-   python -m scripts.create_admin --phone +254700000001 --name "Platform admin"
+   cd backend
+   DATABASE_URL='postgresql://...' .venv/bin/python -m scripts.create_admin \
+     --phone +254700000001 --name "Platform admin"
    ```
 
-   It prompts for the password, creates the account if needed and assigns `super_admin`. Running it again on the same phone promotes that account instead of duplicating it.
-8. Remember that the free tier has no Celery worker or scheduler, so queued SMS/email/push deliveries, availability reminders, expiry jobs and notification retries wait until you upgrade. See the note below.
+   It prompts for the password, creates the account if needed and assigns `super_admin`. Running it again on the same phone promotes that account instead of duplicating it. If your Render plan includes the **Shell**, the same `python -m scripts.create_admin ...` command works there.
+8. That is it for the free plan. `TASK_MODE=inline` sends notifications in the request and `RUN_SCHEDULER=true` runs availability expiry, featured-listing expiry, notification retries and session cleanup inside the web process. No worker, beat service or Redis is required.
+
+   Free-tier limitation: public phone registration needs a real SMS provider to deliver the verification code. Without one, sign in with the administrator created in step 7, or configure Google sign-in. Never turn on `OTP_DEBUG` in production.
 
 #### Deferred / TODO when upgrading from Render Free Tier
 
-Render's free tier does not support background workers, so `render.yaml` deliberately contains only the web service. Everything in the app still works synchronously, but async delivery and scheduled maintenance are paused. Re-add these two services (paid plan required) when you upgrade:
+The free plan deliberately keeps only the web service and runs background work inline. When you move to a paid plan and expect real traffic, add Redis and these two services so requests stay fast and scheduled work is isolated from the API:
 
 ```yaml
   - type: worker
@@ -338,10 +358,14 @@ Render's free tier does not support background workers, so `render.yaml` deliber
 ```
 
 What they restore:
-- `findora-worker` delivers queued SMS, email, WhatsApp and web-push notifications, and processes other Celery tasks.
+- `findora-worker` delivers queued SMS, email, WhatsApp and web-push notifications, and processes other Celery tasks off the request path.
 - `findora-beat` schedules availability reminders and expiry, featured-listing expiry, notification retries and session cleanup. Keep exactly **one** beat instance.
 
-Also upgrade the Postgres and Key Value plans at the same time: free databases have limited storage and expire, and free web services sleep after inactivity.
+To switch over:
+1. Create a Render **Key Value** instance and set `REDIS_URL` on the shared environment group.
+2. Set `TASK_MODE=celery` and `RUN_SCHEDULER=false` (otherwise the API scheduler and beat would duplicate work). The API refuses to boot in production with this mismatch.
+3. Re-add the two worker services above, plus `WORKER_CONCURRENCY` if you want a value other than 2.
+4. Upgrade the Postgres plan at the same time: free databases have limited storage and expire, and free web services sleep after inactivity.
 
 ### 2. Frontend on Vercel
 
@@ -373,8 +397,8 @@ Also upgrade the Postgres and Key Value plans at the same time: free databases h
 - [ ] SMS, email and WhatsApp providers are configured (otherwise messages are only logged).
 - [ ] Uploads are on S3-compatible storage or a backed-up disk, and a test photo uploads and displays.
 - [ ] Google sign-in client IDs match on both sides, or are left empty.
-- [ ] Database backups and Redis persistence are enabled and a restore has been tested.
-- [ ] Free tier is only for evaluation: the web service sleeps, the database expires, media is ephemeral and no worker/beat runs. Upgrade to a paid plan (and re-add the worker and beat services) before real traffic.
+- [ ] Database backups are enabled and a restore has been tested; Redis persistence is enabled only if you use Celery.
+- [ ] Free tier is only for evaluation: the web service sleeps, the Render database expires, and local media is ephemeral. The API still runs notifications and scheduled upkeep inline. Configure S3 storage, and upgrade to a paid plan with worker/beat before real traffic.
 - [ ] Logs and uptime alerts are configured for `/health`.
 - [ ] Post-deploy smoke: register/login, browse, filter, open a listing, submit an assisted request, enable notifications, upload media.
 - [ ] `pytest`, `npm run typecheck` and `npm run build` pass in CI before promoting.
@@ -382,21 +406,22 @@ Also upgrade the Postgres and Key Value plans at the same time: free databases h
 ### 4. Running both apps locally
 
 ```bash
-# terminals 1 and 2: Postgres + Redis
-docker compose up -d db redis
+# terminal 1: Postgres (Redis is optional in inline mode)
+docker compose up -d db
 
-# terminal 3: API on :8000
+# terminal 2: API on :8000
 cd backend && .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-# terminal 4: web app on :3000
+# terminal 3: web app on :3000
 cd frontend && npm run dev
 ```
 
 ## Configuration notes
 
 - **Sessions:** cookie-based sessions with Argon2id password hashing and double-submit CSRF (`findora_csrf` cookie plus `X-CSRF-Token` header). Set `COOKIE_SECURE=true` behind HTTPS in production.
-- **Uploads:** local filesystem under `backend/uploads` in development. Set the S3 settings and `CDN_BASE_URL` for object storage.
+- **Uploads:** local filesystem under `backend/uploads` by default. When `S3_BUCKET` is set, images (resized WebP plus thumbnail) and videos are uploaded to the S3-compatible bucket; set `CDN_BASE_URL` to the public bucket/object URL. Supabase Storage and Cloudflare R2 both provide a free S3-compatible tier. Deleting a media record removes the original and thumbnail objects.
 - **Freshness:** public listings must be approved, genuinely available and confirmed within `DEFAULT_FRESHNESS_DAYS` (default 14). Changing a setting never bypasses moderation or verification.
+- **Background work:** `TASK_MODE=inline` (the default) delivers notifications in the API process and `RUN_SCHEDULER=true` runs the maintenance jobs there; this is the free-tier setup. `TASK_MODE=celery` queues delivery to the worker and expects Celery beat to run the schedule. Do not enable both the in-process scheduler and beat. A production deployment refuses to start with `TASK_MODE=celery` but no `REDIS_URL`, or with `RUN_SCHEDULER=true` alongside Celery.
 - **Locations:** all counties are seeded; add towns and neighbourhoods through the data model without changing the API contract.
 - **Migrations:** the Alembic migration is the source of schema. Run `alembic upgrade head` before starting a new API version.
 
@@ -408,7 +433,7 @@ The API refuses to start when `ENVIRONMENT=production` and any of these are stil
 
 1. Replace `SECRET_KEY` with a long random value.
 2. Set `PUBLIC_SITE_URL`, `TRUSTED_HOSTS` and the real provider credentials in `.env`.
-3. Configure a managed PostGIS database and Redis, and set `DATABASE_URL` and `REDIS_URL`.
+3. Configure a managed PostGIS database and set `DATABASE_URL`. Redis is optional unless you use Celery; for the single-service mode leave `TASK_MODE=inline` and `RUN_SCHEDULER=true`.
 4. Set real M-Pesa, SMS, email and WhatsApp credentials, plus `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` if Google Maps should replace MapLibre, and `GOOGLE_CLIENT_ID`/`NEXT_PUBLIC_GOOGLE_CLIENT_ID` for Google sign-in.
 5. Use S3-compatible storage or a persistent volume for uploads and back it up.
 6. Deploy with the production overlay, which disables demo seeding, debug OTPs, mock payments, auto table creation and insecure cookies, and runs multiple API workers:

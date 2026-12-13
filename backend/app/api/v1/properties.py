@@ -20,7 +20,7 @@ from app.core.deps import (
 from app.core.exceptions import Forbidden, NotFound, ValidationError
 from app.core.permissions import P
 from app.core.rate_limit import RateLimiter
-from app.integrations.storage import delete_local, save_upload
+from app.integrations.storage import delete_media_file, save_upload, thumbnail_key_for
 from app.models import (
     Property,
     PropertyEnquiry,
@@ -397,7 +397,10 @@ def delete_media(
     media = db.get(PropertyMedia, media_id)
     if media is None or media.property_id != prop.id:
         raise NotFound("Media not found.")
-    delete_local(media.storage_key)
+    if media.storage_key:
+        delete_media_file(media.storage_key)
+        if media.kind == "image":
+            delete_media_file(thumbnail_key_for(media.storage_key))
     db.delete(media)
     write_audit(
         db,

@@ -4,15 +4,17 @@
 # reads this file from the repository root, builds the backend Docker image
 # and asks for the values marked `sync: false` (secrets and URLs).
 #
-# The PostgreSQL database and Key Value (Redis) instance are created in the
-# Render dashboard so you can choose their plan and region there; paste their
-# connection strings into DATABASE_URL and REDIS_URL when the Blueprint asks.
-# The database must provide the PostGIS extension (see README).
+# The PostgreSQL database is created in the Render dashboard so you can choose
+# its plan and region there; paste its connection string into DATABASE_URL when
+# the Blueprint asks. The database must provide the PostGIS extension (see
+# README). Redis, Celery workers and Celery beat are optional and only needed
+# after upgrading to a paid plan.
 #
 # Free tier limits: no background workers, no pre-deploy command, no persistent
-# disk, and the web service sleeps after inactivity. The Celery worker and beat
-# services are documented in README under "Deferred / TODO when upgrading from
-# Render Free Tier" and must be re-added for real production use.
+# disk, and the web service sleeps after inactivity. Notifications and scheduled
+# maintenance therefore run inside the API process (TASK_MODE=inline,
+# RUN_SCHEDULER=true). The Celery services are documented in README under
+# "Deferred / TODO when upgrading from Render Free Tier".
 envVarGroups:
   - name: findora-shared
     envVars:
@@ -32,8 +34,6 @@ envVarGroups:
         generateValue: true
       - key: DATABASE_URL
         sync: false
-      - key: REDIS_URL
-        sync: false
       - key: FRONTEND_URL
         sync: false
       - key: CORS_ORIGINS
@@ -52,14 +52,33 @@ envVarGroups:
         value: mailto:hello@findora.co.ke
       - key: PUSH_PROVIDER
         value: webpush
+      # Optional object storage. Without it, uploads live on the ephemeral
+      # free-tier disk and disappear on restart. Set these to a free
+      # S3-compatible bucket (for example Supabase Storage) and CDN_BASE_URL to
+      # the public bucket URL.
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: CDN_BASE_URL
+        sync: false
+      # Free-tier runtime: no Redis, worker or beat.
+      - key: TASK_MODE
+        value: inline
+      - key: RUN_SCHEDULER
+        value: "true"
       - key: DB_POOL_SIZE
         value: "5"
       - key: DB_MAX_OVERFLOW
         value: "5"
       - key: WEB_CONCURRENCY
         value: "1"
-      - key: WORKER_CONCURRENCY
-        value: "2"
 
 services:
   - type: web
