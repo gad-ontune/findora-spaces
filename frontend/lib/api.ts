@@ -1,6 +1,11 @@
 import { readCookie } from "./utils";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
+// Browser requests must stay same-origin: the Next.js rewrite proxies them to
+// the API and keeps the session cookies on the frontend host. Absolute API
+// bases break cookies and leave stale hosts baked into old builds.
+const configuredApiBase = process.env.NEXT_PUBLIC_API_BASE;
+export const API_BASE =
+  configuredApiBase && configuredApiBase.startsWith("/") ? configuredApiBase : "/api/v1";
 
 export class ApiError extends Error {
   status: number;

@@ -1,10 +1,8 @@
 import { cookies } from "next/headers";
 
-const BACKEND_URL =
-  process.env.BACKEND_URL ??
-  process.env.BACKEND_INTERNAL_URL ??
-  process.env.INTERNAL_API_URL ??
-  "http://127.0.0.1:8000";
+import { backendUrl } from "./backend-url";
+
+const BACKEND_URL = backendUrl();
 
 type ServerOptions = {
   auth?: boolean;

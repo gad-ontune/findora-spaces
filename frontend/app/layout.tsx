@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { Suspense } from "react";
-import { Inter, Manrope } from "next/font/google";
 
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -11,14 +11,17 @@ import { ServiceWorkerRegistration } from "@/components/pwa";
 
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
+// Self-hosted so production builds do not depend on fonts.googleapis.com.
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
   variable: "--font-inter",
   display: "swap",
 });
 
-const manrope = Manrope({
-  subsets: ["latin"],
+const manrope = localFont({
+  src: "./fonts/manrope-latin.woff2",
+  weight: "200 800",
   variable: "--font-manrope",
   display: "swap",
 });
